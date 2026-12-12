@@ -91,8 +91,16 @@ new_downloads = r'''    private fun openDownloads() {
                 row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
                 row.setOnClickListener {
                     home = false
-                    address.setText(Uri.fromFile(file).toString())
-                    web.loadUrl(Uri.fromFile(file).toString())
+                    val mimeType = java.net.URLConnection.guessContentTypeFromName(file.name) ?: "application/octet-stream"
+                    if (mimeType.startsWith("image/")) {
+                        val encodedImage = android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
+                        val imageHtml = "<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh'><img style='max-width:100%;max-height:100vh;object-fit:contain' src='data:" + mimeType + ";base64," + encodedImage + "'></body></html>"
+                        address.setText(file.name)
+                        web.loadDataWithBaseURL("https://azktek.local/", imageHtml, "text/html", "UTF-8", null)
+                    } else {
+                        android.widget.Toast.makeText(this, "This file type cannot be previewed inside the browser yet.", android.widget.Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
                     restoreDownloadsSystemBars()
                     setContentView(root)
                     applySystemBarInsets(root)
