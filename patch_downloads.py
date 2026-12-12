@@ -234,6 +234,7 @@ new_download = r'''    private fun startInAppDownload(
                                 referer?.let { setRequestProperty("Referer", it) }
                                 if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
                             }
+                            connection = response
                             val retryCode = response.responseCode
                             if (retryCode != java.net.HttpURLConnection.HTTP_OK &&
                                 retryCode != java.net.HttpURLConnection.HTTP_PARTIAL) {
