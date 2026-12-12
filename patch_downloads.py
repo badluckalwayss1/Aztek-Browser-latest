@@ -216,7 +216,7 @@ new_download = r'''    private fun startInAppDownload(
 source = source[:start] + new_download + source[end:]
 
 # Request Android's supported shared-media/storage permissions on first launch.
-permission_anchor = "        if (Build.VERSION.SDK_INT >= 33) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)\\n"
+permission_anchor = "        if (Build.VERSION.SDK_INT >= 33) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)"
 permission_add = """        if (Build.VERSION.SDK_INT >= 33) {
             requested.add(android.Manifest.permission.READ_MEDIA_IMAGES)
             requested.add(android.Manifest.permission.READ_MEDIA_VIDEO)
@@ -230,7 +230,7 @@ permission_add = """        if (Build.VERSION.SDK_INT >= 33) {
 if permission_anchor not in source:
     raise SystemExit("Could not find initial permission insertion point")
 source = source.replace(permission_anchor, permission_add, 1)
-ui_anchor = '        permissionRow("⌖", "Location", "GPS and location-aware websites")\\n'
+ui_anchor = '        permissionRow("⌖", "Location", "GPS and location-aware websites")'
 ui_add = '''        permissionRow("▣", "Photos, videos and files", "Access shared media when you choose to use it")
         permissionRow("⌖", "Location", "GPS and location-aware websites")
 '''
@@ -241,7 +241,7 @@ path.write_text(source, encoding="utf-8")
 
 manifest = path.parents[4] / "AndroidManifest.xml"
 manifest_text = manifest.read_text(encoding="utf-8")
-manifest_anchor = '    <uses-permission android:name="android.permission.INTERNET"/>\\n'
+manifest_anchor = '    <uses-permission android:name="android.permission.INTERNET"/>'
 manifest_add = '''    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
