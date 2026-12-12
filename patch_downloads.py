@@ -20,6 +20,7 @@ new_downloads = r'''    private fun openDownloads() {
         val textPrimary = Color.rgb(238, 238, 238)
         val textSecondary = Color.rgb(190, 190, 190)
         var searchQuery = ""
+        lateinit var render: () -> Unit
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageBackground) }
         if (downloadsSystemUiVisibility == null) downloadsSystemUiVisibility = window.decorView.systemUiVisibility
         val header = LinearLayout(this).apply {
@@ -59,7 +60,7 @@ new_downloads = r'''    private fun openDownloads() {
         scroll.addView(results)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        fun render() {
+        render = {
             results.removeAllViews()
             val files = directory.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }
                 ?.sortedByDescending { it.lastModified() }.orEmpty()
@@ -213,5 +214,42 @@ new_download = r'''    private fun startInAppDownload(
 
 '''
 source = source[:start] + new_download + source[end:]
+
+# Request Android's supported shared-media/storage permissions on first launch.
+permission_anchor = "        if (Build.VERSION.SDK_INT >= 33) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)\\n"
+permission_add = """        if (Build.VERSION.SDK_INT >= 33) {
+            requested.add(android.Manifest.permission.READ_MEDIA_IMAGES)
+            requested.add(android.Manifest.permission.READ_MEDIA_VIDEO)
+            requested.add(android.Manifest.permission.READ_MEDIA_AUDIO)
+            requested.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requested.add(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+            if (Build.VERSION.SDK_INT <= 28) requested.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+"""
+if permission_anchor not in source:
+    raise SystemExit("Could not find initial permission insertion point")
+source = source.replace(permission_anchor, permission_add, 1)
+ui_anchor = '        permissionRow("⌖", "Location", "GPS and location-aware websites")\\n'
+ui_add = '''        permissionRow("▣", "Photos, videos and files", "Access shared media when you choose to use it")
+        permissionRow("⌖", "Location", "GPS and location-aware websites")
+'''
+if ui_anchor not in source:
+    raise SystemExit("Could not find permission UI insertion point")
+source = source.replace(ui_anchor, ui_add, 1)
 path.write_text(source, encoding="utf-8")
-print(f"Patched {path}")
+
+manifest = path.parents[4] / "AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_anchor = '    <uses-permission android:name="android.permission.INTERNET"/>\\n'
+manifest_add = '''    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+'''
+if manifest_anchor not in manifest_text:
+    raise SystemExit("Could not find manifest permission insertion point")
+manifest.write_text(manifest_text.replace(manifest_anchor, manifest_add, 1), encoding="utf-8")
+print(f"Patched {path} and {manifest}")
