@@ -153,41 +153,56 @@ new_download = r'''    private fun startInAppDownload(
             .replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
         val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
             ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
+        directory.mkdirs()
         val effectiveUserAgent = userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString
-        val requestCookie = CookieManager.getInstance().getCookie(target)
         val requestReferer = web.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
         Thread {
             var connection: java.net.HttpURLConnection? = null
             var temporary: java.io.File? = null
             try {
                 var currentUrl = target
+                var referer = requestReferer
                 var redirects = 0
                 while (true) {
-                    connection = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    val currentConnection = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
                         instanceFollowRedirects = false
-                        connectTimeout = 20000
-                        readTimeout = 30000
+                        connectTimeout = 30000
+                        readTimeout = 120000
                         requestMethod = "GET"
+                        setRequestProperty("Accept-Encoding", "identity")
+                        setRequestProperty("Accept", "*/*")
+                        setRequestProperty("Connection", "keep-alive")
                         effectiveUserAgent?.let { setRequestProperty("User-Agent", it) }
-                        requestCookie?.let { setRequestProperty("Cookie", it) }
-                        requestReferer?.let { setRequestProperty("Referer", it) }
+                        CookieManager.getInstance().getCookie(currentUrl)?.let { setRequestProperty("Cookie", it) }
+                        referer?.let { setRequestProperty("Referer", it) }
                     }
-                    val code = connection.responseCode
-                    if (code in 300..399) {
-                        val location = connection.getHeaderField("Location") ?: throw java.io.IOException("Redirect without a destination")
-                        connection.disconnect()
+                    connection = currentConnection
+                    val code = currentConnection.responseCode
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        val location = currentConnection.getHeaderField("Location")
+                            ?: throw java.io.IOException("Server redirected without a destination")
+                        currentConnection.disconnect()
                         redirects++
-                        if (redirects > 8) throw java.io.IOException("Too many redirects")
+                        if (redirects > 10) throw java.io.IOException("Too many download redirects")
+                        referer = currentUrl
                         currentUrl = java.net.URL(java.net.URL(currentUrl), location).toString()
                         continue
                     }
-                    if (code !in 200..299) throw java.io.IOException("Server returned HTTP " + code)
+                    if (code != java.net.HttpURLConnection.HTTP_OK && code != java.net.HttpURLConnection.HTTP_PARTIAL) {
+                        val detail = try {
+                            currentConnection.errorStream?.bufferedReader()?.use { it.readText().take(240) }
+                        } catch (_: Exception) { "" }
+                        throw java.io.IOException("HTTP $code" + if (detail.isBlank()) "" else ": $detail")
+                    }
                     break
                 }
+
+                val response = connection ?: throw java.io.IOException("No download connection")
                 val serverName = URLUtil.guessFileName(
                     currentUrl,
-                    connection?.getHeaderField("Content-Disposition") ?: contentDisposition,
-                    connection?.contentType ?: mimeType
+                    response.getHeaderField("Content-Disposition") ?: contentDisposition,
+                    response.contentType ?: mimeType
                 ).replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { guessedName }
                 var finalName = serverName
                 val base = serverName.substringBeforeLast('.', serverName)
@@ -198,14 +213,27 @@ new_download = r'''    private fun startInAppDownload(
                     suffix++
                 }
                 temporary = java.io.File(directory, "$finalName.part")
-                connection!!.inputStream.use { input ->
-                    temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                val expectedLength = response.getHeaderFieldLong("Content-Length", -1L)
+                var downloaded = 0L
+                response.inputStream.use { input ->
+                    temporary!!.outputStream().buffered(65536).use { output ->
+                        val buffer = ByteArray(65536)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            downloaded += count
+                        }
+                        output.flush()
+                    }
+                }
+                if (expectedLength >= 0 && downloaded != expectedLength) {
+                    throw java.io.IOException("Connection ended early ($downloaded of $expectedLength bytes)")
                 }
                 val destination = java.io.File(directory, finalName)
-                if (!temporary.renameTo(destination)) throw java.io.IOException("Could not save the downloaded file")
+                if (!temporary!!.renameTo(destination)) throw java.io.IOException("Could not save the downloaded file")
 
-                // Publish downloaded images to public Pictures/AZKTEK so Gallery apps can find them.
-                val savedMime = connection?.contentType?.substringBefore(";")
+                val savedMime = response.contentType?.substringBefore(";")
                     ?: java.net.URLConnection.guessContentTypeFromName(finalName)
                     ?: "application/octet-stream"
                 if (savedMime.startsWith("image/")) {
