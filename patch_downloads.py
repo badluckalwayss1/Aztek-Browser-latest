@@ -194,7 +194,7 @@ new_download = r'''    private fun startInAppDownload(
                         val detail = try {
                             currentConnection.errorStream?.bufferedReader()?.use { it.readText().take(240) }
                         } catch (_: Exception) { "" }
-                        throw java.io.IOException("HTTP $code" + if (detail.isBlank()) "" else ": $detail")
+                        throw java.io.IOException("HTTP $code" + if (detail.isNullOrBlank()) "" else ": $detail")
                     }
                     break
                 }
@@ -328,9 +328,4 @@ manifest_add = '''    <uses-permission android:name="android.permission.INTERNET
 if manifest_anchor not in manifest_text:
     raise SystemExit("Could not find manifest permission insertion point")
 manifest.write_text(manifest_text.replace(manifest_anchor, manifest_add, 1), encoding="utf-8")
-print("KOTLIN_DIAGNOSTIC_BEGIN")
-for number, line in enumerate(source.splitlines(), 1):
-    if 1628 <= number <= 1632:
-        print(f"{number}: {line}")
-print("KOTLIN_DIAGNOSTIC_END")
 print(f"Patched {path} and {manifest}")
