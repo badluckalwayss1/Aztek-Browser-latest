@@ -156,7 +156,7 @@ new_download = r'''    private fun startInAppDownload(
             ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
         directory.mkdirs()
         val effectiveUserAgent = userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString
-        val requestReferer = web.url?.let { pageUrl -> if (pageUrl.startsWith("http://") || pageUrl.startsWith("https://")) pageUrl else null }
+        val requestReferer = web.url?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
         Thread {
             var connection: java.net.HttpURLConnection? = null
