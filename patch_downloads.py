@@ -71,7 +71,7 @@ new_downloads = r'''    private fun openDownloads() {
                     textSize = 16f; gravity = Gravity.CENTER; setTextColor(textSecondary)
                     setPadding(0, dp(88), 0, dp(88))
                 })
-                return
+                return@renderBlock
             }
             files.forEach { file ->
                 val row = LinearLayout(this).apply {
