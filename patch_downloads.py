@@ -52,7 +52,7 @@ new_downloads = r'''    private fun openDownloads() {
         }, LinearLayout.LayoutParams(dp(44), dp(48)))
         page.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
         page.addView(TextView(this).apply {
-            text = "Saved privately in AZKTEK app storage"; textSize = 13f
+            text = "Downloads are saved in AZKTEK; images also appear in Gallery"; textSize = 13f
             setTextColor(textSecondary); setPadding(dp(20), dp(4), dp(20), dp(14))
         })
         val scroll = ScrollView(this)
@@ -203,8 +203,47 @@ new_download = r'''    private fun startInAppDownload(
                 }
                 val destination = java.io.File(directory, finalName)
                 if (!temporary.renameTo(destination)) throw java.io.IOException("Could not save the downloaded file")
+
+                // Publish downloaded images to public Pictures/AZKTEK so Gallery apps can find them.
+                val savedMime = connection?.contentType?.substringBefore(";")
+                    ?: java.net.URLConnection.guessContentTypeFromName(finalName)
+                    ?: "application/octet-stream"
+                if (savedMime.startsWith("image/")) {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            val values = android.content.ContentValues().apply {
+                                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, finalName)
+                                put(android.provider.MediaStore.Images.Media.MIME_TYPE, savedMime)
+                                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/AZKTEK")
+                                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                            }
+                            val imageUri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                                ?: throw java.io.IOException("Could not add image to Gallery")
+                            try {
+                                contentResolver.openOutputStream(imageUri)?.use { output ->
+                                    destination.inputStream().use { input -> input.copyTo(output) }
+                                } ?: throw java.io.IOException("Could not write image to Gallery")
+                                val ready = android.content.ContentValues().apply {
+                                    put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                                }
+                                contentResolver.update(imageUri, ready, null, null)
+                            } catch (galleryError: Exception) {
+                                contentResolver.delete(imageUri, null, null)
+                                throw galleryError
+                            }
+                        } else {
+                            android.media.MediaScannerConnection.scanFile(
+                                this, arrayOf(destination.absolutePath), arrayOf(savedMime), null
+                            )
+                        }
+                    } catch (galleryError: Exception) {
+                        android.util.Log.e("AZKTEK_DOWNLOAD", "Gallery publishing failed", galleryError)
+                    }
+                }
                 runOnUiThread {
-                    Toast.makeText(this, "Downloaded: " + finalName, Toast.LENGTH_LONG).show()
+                    val message = if (savedMime.startsWith("image/")) "Image downloaded and saved to Gallery/AZKTEK"
+                        else "Downloaded: " + finalName
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                     if (downloadsSystemUiVisibility != null) openDownloads()
                 }
             } catch (error: Exception) {
