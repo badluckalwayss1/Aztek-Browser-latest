@@ -1,0 +1,216 @@
+import pathlib
+import sys
+
+workspace = pathlib.Path(sys.argv[1])
+matches = list(workspace.glob("*/app/src/main/java/com/azktek/browser/MainActivity.kt"))
+if not matches:
+    matches = list(workspace.glob("app/src/main/java/com/azktek/browser/MainActivity.kt"))
+if len(matches) != 1:
+    raise SystemExit(f"Expected one MainActivity.kt, found {len(matches)}")
+path = matches[0]
+source = path.read_text(encoding="utf-8")
+
+start = source.index("    private fun openDownloads()")
+end = source.index("    private data class DownloadEntry", start)
+new_downloads = r'''    private fun openDownloads() {
+        val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+            ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
+        val pageBackground = Color.rgb(9, 9, 10)
+        val cardColor = Color.rgb(27, 27, 30)
+        val textPrimary = Color.rgb(238, 238, 238)
+        val textSecondary = Color.rgb(190, 190, 190)
+        var searchQuery = ""
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageBackground) }
+        if (downloadsSystemUiVisibility == null) downloadsSystemUiVisibility = window.decorView.systemUiVisibility
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(8), dp(12), dp(8))
+        }
+        header.addView(TextView(this).apply {
+            text = "Downloads"; textSize = 24f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(textPrimary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "⌕"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(textSecondary)
+            setOnClickListener {
+                val input = EditText(this@MainActivity).apply { hint = "Search downloads"; setSingleLine(true) }
+                AlertDialog.Builder(this@MainActivity).setTitle("Search downloads").setView(input)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Search") { _, _ -> searchQuery = input.text.toString().trim(); render() }.show()
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(48)))
+        header.addView(TextView(this).apply {
+            text = "×"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(textSecondary)
+            setOnClickListener {
+                restoreDownloadsSystemBars()
+                setContentView(root)
+                applySystemBarInsets(root)
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(48)))
+        page.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
+        page.addView(TextView(this).apply {
+            text = "Saved privately in AZKTEK app storage"; textSize = 13f
+            setTextColor(textSecondary); setPadding(dp(20), dp(4), dp(20), dp(14))
+        })
+        val scroll = ScrollView(this)
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
+        scroll.addView(results)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        fun render() {
+            results.removeAllViews()
+            val files = directory.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }
+                ?.sortedByDescending { it.lastModified() }.orEmpty()
+                .filter { it.name.contains(searchQuery, ignoreCase = true) }
+            if (files.isEmpty()) {
+                results.addView(TextView(this).apply {
+                    text = if (searchQuery.isBlank()) "You’ll find your downloads here" else "No matching downloads"
+                    textSize = 16f; gravity = Gravity.CENTER; setTextColor(textSecondary)
+                    setPadding(0, dp(88), 0, dp(88))
+                })
+                return
+            }
+            files.forEach { file ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), dp(10), dp(8), dp(10)); background = rounded(cardColor, 14)
+                }
+                val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                details.addView(TextView(this).apply {
+                    text = file.name; textSize = 14f; maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(textPrimary)
+                })
+                details.addView(TextView(this).apply {
+                    text = android.text.format.Formatter.formatFileSize(this@MainActivity, file.length()) +
+                        " · " + android.text.format.DateUtils.getRelativeTimeSpanString(file.lastModified())
+                    textSize = 12f; setTextColor(textSecondary)
+                })
+                row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                row.setOnClickListener {
+                    home = false
+                    address.setText(Uri.fromFile(file).toString())
+                    web.loadUrl(Uri.fromFile(file).toString())
+                    restoreDownloadsSystemBars()
+                    setContentView(root)
+                    applySystemBarInsets(root)
+                }
+                row.addView(TextView(this).apply {
+                    text = "⋮"; textSize = 24f; gravity = Gravity.CENTER; setTextColor(textSecondary)
+                    setOnClickListener { anchor ->
+                        PopupMenu(this@MainActivity, anchor).apply {
+                            menu.add("Open")
+                            menu.add("Remove")
+                            setOnMenuItemClickListener { item ->
+                                when (item.title.toString()) {
+                                    "Open" -> row.performClick()
+                                    "Remove" -> AlertDialog.Builder(this@MainActivity).setTitle("Remove download?")
+                                        .setMessage(file.name).setNegativeButton("Cancel", null)
+                                        .setPositiveButton("Remove") { _, _ -> file.delete(); render() }.show()
+                                }
+                                true
+                            }
+                        }.show()
+                    }
+                }, LinearLayout.LayoutParams(dp(40), dp(48)))
+                results.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply { setMargins(0, dp(4), 0, dp(4)) })
+            }
+        }
+        render()
+        setContentView(page)
+        applySystemBarInsets(page)
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+    }
+
+'''
+source = source[:start] + new_downloads + source[end:]
+
+start = source.index("    private fun startInAppDownload(")
+end = source.index("    private fun shareContextTarget(", start)
+new_download = r'''    private fun startInAppDownload(
+        target: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
+        val uri = Uri.parse(target)
+        if (!uri.scheme.equals("http", ignoreCase = true) && !uri.scheme.equals("https", ignoreCase = true)) {
+            Toast.makeText(this, "Only HTTP and HTTPS downloads are supported", Toast.LENGTH_LONG).show()
+            return
+        }
+        val guessedName = URLUtil.guessFileName(target, contentDisposition, mimeType)
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
+        val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+            ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
+        Thread {
+            var connection: java.net.HttpURLConnection? = null
+            var temporary: java.io.File? = null
+            try {
+                var currentUrl = target
+                var redirects = 0
+                while (true) {
+                    connection = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 20000
+                        readTimeout = 30000
+                        requestMethod = "GET"
+                        (userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString)
+                            ?.let { setRequestProperty("User-Agent", it) }
+                        CookieManager.getInstance().getCookie(target)?.let { setRequestProperty("Cookie", it) }
+                        web.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                            ?.let { setRequestProperty("Referer", it) }
+                    }
+                    val code = connection.responseCode
+                    if (code in 300..399) {
+                        val location = connection.getHeaderField("Location") ?: throw java.io.IOException("Redirect without a destination")
+                        connection.disconnect()
+                        redirects++
+                        if (redirects > 8) throw java.io.IOException("Too many redirects")
+                        currentUrl = java.net.URL(java.net.URL(currentUrl), location).toString()
+                        continue
+                    }
+                    if (code !in 200..299) throw java.io.IOException("Server returned HTTP " + code)
+                    break
+                }
+                val serverName = URLUtil.guessFileName(
+                    currentUrl,
+                    connection?.getHeaderField("Content-Disposition") ?: contentDisposition,
+                    connection?.contentType ?: mimeType
+                ).replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { guessedName }
+                var finalName = serverName
+                val base = serverName.substringBeforeLast('.', serverName)
+                val extension = serverName.substringAfterLast('.', "").let { if (it.isBlank()) "" else ".$it" }
+                var suffix = 1
+                while (java.io.File(directory, finalName).exists()) {
+                    finalName = "$base ($suffix)$extension"
+                    suffix++
+                }
+                temporary = java.io.File(directory, "$finalName.part")
+                connection!!.inputStream.use { input ->
+                    temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                }
+                val destination = java.io.File(directory, finalName)
+                if (!temporary.renameTo(destination)) throw java.io.IOException("Could not save the downloaded file")
+                runOnUiThread {
+                    Toast.makeText(this, "Downloaded: " + finalName, Toast.LENGTH_LONG).show()
+                    if (downloadsSystemUiVisibility != null) openDownloads()
+                }
+            } catch (error: Exception) {
+                temporary?.delete()
+                android.util.Log.e("AZKTEK_DOWNLOAD", "In-app download failed: " + target, error)
+                runOnUiThread {
+                    Toast.makeText(this, "Download failed: " + (error.localizedMessage ?: "network error"), Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+        Toast.makeText(this, "Downloading inside AZKTEK…", Toast.LENGTH_SHORT).show()
+    }
+
+'''
+source = source[:start] + new_download + source[end:]
+path.write_text(source, encoding="utf-8")
+print(f"Patched {path}")
