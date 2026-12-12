@@ -60,7 +60,7 @@ new_downloads = r'''    private fun openDownloads() {
         scroll.addView(results)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        render = {
+        render = renderBlock@ {
             results.removeAllViews()
             val files = directory.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }
                 ?.sortedByDescending { it.lastModified() }.orEmpty()
