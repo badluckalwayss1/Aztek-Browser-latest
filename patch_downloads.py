@@ -145,7 +145,8 @@ new_download = r'''    private fun startInAppDownload(
         mimeType: String?
     ) {
         val uri = Uri.parse(target)
-        if (!uri.scheme.equals("http", ignoreCase = true) && !uri.scheme.equals("https", ignoreCase = true)) {
+        val scheme = uri.scheme
+        if (scheme != "http" && scheme != "https") {
             Toast.makeText(this, "Only HTTP and HTTPS downloads are supported", Toast.LENGTH_LONG).show()
             return
         }
