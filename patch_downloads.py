@@ -144,6 +144,9 @@ new_download = r'''    private fun startInAppDownload(
             .replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
         val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
             ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
+        val effectiveUserAgent = userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString
+        val requestCookie = CookieManager.getInstance().getCookie(target)
+        val requestReferer = web.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
         Thread {
             var connection: java.net.HttpURLConnection? = null
             var temporary: java.io.File? = null
@@ -156,11 +159,9 @@ new_download = r'''    private fun startInAppDownload(
                         connectTimeout = 20000
                         readTimeout = 30000
                         requestMethod = "GET"
-                        (userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString)
-                            ?.let { setRequestProperty("User-Agent", it) }
-                        CookieManager.getInstance().getCookie(target)?.let { setRequestProperty("Cookie", it) }
-                        web.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                            ?.let { setRequestProperty("Referer", it) }
+                        effectiveUserAgent?.let { setRequestProperty("User-Agent", it) }
+                        requestCookie?.let { setRequestProperty("Cookie", it) }
+                        requestReferer?.let { setRequestProperty("Referer", it) }
                     }
                     val code = connection.responseCode
                     if (code in 300..399) {
