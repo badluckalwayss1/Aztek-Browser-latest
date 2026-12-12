@@ -199,7 +199,7 @@ new_download = r'''    private fun startInAppDownload(
                     break
                 }
 
-                val response = connection ?: throw java.io.IOException("No download connection")
+                var response = connection ?: throw java.io.IOException("No download connection")
                 val serverName = URLUtil.guessFileName(
                     currentUrl,
                     response.getHeaderField("Content-Disposition") ?: contentDisposition,
@@ -214,23 +214,76 @@ new_download = r'''    private fun startInAppDownload(
                     suffix++
                 }
                 temporary = java.io.File(directory, "$finalName.part")
-                val expectedLength = response.getHeaderFieldLong("Content-Length", -1L)
-                var downloaded = 0L
-                response.inputStream.use { input ->
-                    temporary!!.outputStream().buffered(65536).use { output ->
-                        val buffer = ByteArray(65536)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            output.write(buffer, 0, count)
-                            downloaded += count
+                var completed = false
+                var lastFailure: Exception? = null
+                for (attempt in 0..4) {
+                    val existingBytes = temporary!!.length()
+                    try {
+                        if (attempt > 0) {
+                            response.disconnect()
+                            response = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
+                                instanceFollowRedirects = true
+                                connectTimeout = 45000
+                                readTimeout = 180000
+                                requestMethod = "GET"
+                                setRequestProperty("Accept-Encoding", "identity")
+                                setRequestProperty("Accept", "*/*")
+                                setRequestProperty("Connection", "keep-alive")
+                                setRequestProperty("User-Agent", effectiveUserAgent)
+                                CookieManager.getInstance().getCookie(currentUrl)?.let { setRequestProperty("Cookie", it) }
+                                referer?.let { setRequestProperty("Referer", it) }
+                                if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
+                            }
+                            val retryCode = response.responseCode
+                            if (retryCode != java.net.HttpURLConnection.HTTP_OK &&
+                                retryCode != java.net.HttpURLConnection.HTTP_PARTIAL) {
+                                throw java.io.IOException("HTTP $retryCode while retrying download")
+                            }
+                            if (existingBytes > 0L && retryCode == java.net.HttpURLConnection.HTTP_OK) {
+                                temporary!!.writeBytes(byteArrayOf())
+                            } else if (existingBytes > 0L && retryCode == java.net.HttpURLConnection.HTTP_PARTIAL) {
+                                val range = response.getHeaderField("Content-Range") ?: ""
+                                if (!range.startsWith("bytes $existingBytes-")) {
+                                    temporary!!.writeBytes(byteArrayOf())
+                                    throw java.io.IOException("Server returned an invalid resume range")
+                                }
+                            }
                         }
-                        output.flush()
+                        val append = temporary!!.length() > 0L &&
+                            response.responseCode == java.net.HttpURLConnection.HTTP_PARTIAL
+                        val expectedPartLength = response.getHeaderFieldLong("Content-Length", -1L)
+                        var receivedPart = 0L
+                        response.inputStream.use { input ->
+                            java.io.FileOutputStream(temporary!!, append).buffered(65536).use { output ->
+                                val buffer = ByteArray(65536)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                    receivedPart += count
+                                }
+                                output.flush()
+                            }
+                        }
+                        if (expectedPartLength >= 0L && receivedPart != expectedPartLength) {
+                            throw java.io.IOException("Transfer interrupted ($receivedPart of $expectedPartLength bytes received)")
+                        }
+                        completed = true
+                        break
+                    } catch (transferError: Exception) {
+                        lastFailure = transferError
+                        if (attempt == 4) break
+                        try { response.disconnect() } catch (_: Exception) {}
+                        try { Thread.sleep(1000L * (attempt + 1)) } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            throw java.io.IOException("Download cancelled")
+                        }
                     }
                 }
-                if (expectedLength >= 0 && downloaded != expectedLength) {
-                    throw java.io.IOException("Connection ended early ($downloaded of $expectedLength bytes)")
-                }
+                if (!completed) throw java.io.IOException(
+                    "Video download interrupted after 5 attempts: " +
+                        (lastFailure?.localizedMessage ?: "connection aborted")
+                )
                 val destination = java.io.File(directory, finalName)
                 if (!temporary!!.renameTo(destination)) throw java.io.IOException("Could not save the downloaded file")
 
