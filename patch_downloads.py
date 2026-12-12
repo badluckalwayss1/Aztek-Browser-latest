@@ -155,7 +155,7 @@ new_download = r'''    private fun startInAppDownload(
         val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
             ?: java.io.File(filesDir, "Downloads").apply { mkdirs() }
         directory.mkdirs()
-        val effectiveUserAgent = userAgent?.takeIf { it.isNotBlank() } ?: web.settings.userAgentString
+        val effectiveUserAgent: String = userAgent ?: "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
         val requestReferer: String? = web.url
 
         Thread {
