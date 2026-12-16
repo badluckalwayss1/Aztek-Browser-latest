@@ -20,6 +20,8 @@ jobs:
           cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
       - name: Remove home top header
         run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
+      - name: Install golden Yandex microphone
+        run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
       - name: Apply Kotlin animation compile fixes
         run: python3 scripts/fix_animation_compile.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
@@ -36,7 +38,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AZKTEK-Browser-header-removed-debug-apk
+          name: AZKTEK-Browser-golden-yandex-voice-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
