@@ -33,11 +33,10 @@ if "AZTEK_PULL_TO_REFRESH" not in text:
 
 # Add a dedicated reload icon alongside the existing voice control.
 if "AZTEK_RELOAD_BUTTON" not in text:
-    mic_marker = '''        searchGlow.addView(TextView(this).apply {
-            text = "🎙"
-'''
+    mic_marker = """        val yandexVoiceIcon = object : View(this) {
+"""
     if mic_marker not in text:
-        raise SystemExit("Could not find the search-bar microphone control")
+        raise SystemExit("Could not find the Yandex voice control")
     reload_button = '''        // AZTEK_RELOAD_BUTTON: explicit page refresh control in the address bar.
         searchGlow.addView(TextView(this).apply {
             text = "↻"
@@ -58,7 +57,7 @@ if "AZTEK_RELOAD_BUTTON" not in text:
                 }
             }
         }, FrameLayout.LayoutParams(dp(38), -1, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = dp(40)
+            rightMargin = dp(48)
         })
 '''
     text = text.replace(mic_marker, reload_button + mic_marker, 1)
