@@ -182,12 +182,52 @@ private class NewsFeedBridge {
                     .firstOrNull { (it.localName ?: it.tagName.substringAfter(":")).lowercase() == "encoded" }
                     ?.textContent.orEmpty()
                 if (image.isBlank()) {
+                    val direct = value("image")
+                    if (direct.startsWith("https://") || direct.startsWith("http://")) image = direct
+                }
+                if (image.isBlank()) {
                     val html = description + " " + encoded
                     val match = Regex("""<img[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)
                     image = match?.groupValues?.getOrNull(1).orEmpty()
                 }
                 val title = value("title")
                 val articleLink = value("link")
+                // Google News RSS often omits media:thumbnail/enclosure. Follow the article
+                // redirect and read its Open Graph/Twitter image metadata as a fallback.
+                if (image.isBlank() && articleLink.startsWith("http")) {
+                    image = runCatching {
+                        var pageConnection: HttpURLConnection? = null
+                        try {
+                            pageConnection = (URL(articleLink).openConnection() as HttpURLConnection).apply {
+                                instanceFollowRedirects = true
+                                connectTimeout = 4500
+                                readTimeout = 4500
+                                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                                setRequestProperty("Accept", "text/html,application/xhtml+xml")
+                            }
+                            if (pageConnection.responseCode !in 200..299) "" else {
+                                val page = pageConnection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().take(900_000) }
+                                val metaTags = Regex("""<meta\\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(page)
+                                var candidate = ""
+                                for (tag in metaTags) {
+                                    val attrs = tag.value
+                                    val property = Regex("""(?:property|name)\\s*=\\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(attrs)?.groupValues?.get(1)?.lowercase().orEmpty()
+                                    if (property == "og:image" || property == "twitter:image" || property == "twitter:image:src") {
+                                        candidate = Regex("""content\\s*=\\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(attrs)?.groupValues?.get(1).orEmpty()
+                                        if (candidate.isNotBlank()) break
+                                    }
+                                }
+                                if (candidate.isBlank()) {
+                                    candidate = Regex("""<img[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1).orEmpty()
+                                }
+                                candidate = candidate.replace("&amp;", "&").trim()
+                                if (candidate.isBlank()) "" else URL(URL(pageConnection.url), candidate).toString()
+                            }
+                        } finally {
+                            pageConnection?.disconnect()
+                        }
+                    }.getOrDefault("")
+                }
                 if (title.isNotBlank()) {
                     result.put(JSONObject()
                         .put("title", title)
