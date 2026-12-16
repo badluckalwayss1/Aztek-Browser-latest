@@ -100,10 +100,18 @@ news = r"""
           active=feed;
           tabs.forEach(function(t){t.classList.toggle('active',t.getAttribute('data-feed')===feed);});
           list.innerHTML='<div class="az-news-state">Loading latest headlines…</div>';
-          var url='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feeds[feed]);
-          fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Network error');return r.json();})
-            .then(function(data){if(data.status!=='ok')throw new Error('Feed unavailable');render(data.items||[]);})
-            .catch(function(){list.innerHTML='<div class="az-news-state">News feed is temporarily unavailable. Check your connection and tap a category again.</div>';});
+          try{
+            if(!window.AztekNews||!window.AztekNews.getNews)throw new Error('Native news service unavailable');
+            var data=JSON.parse(window.AztekNews.getNews(feed));
+            if(data.error)throw new Error(data.error);
+            render(data.items||[]);
+          }catch(error){
+            var message=document.createElement('div');
+            message.className='az-news-state';
+            message.textContent='News could not load: '+(error.message||'Please try again.');
+            list.innerHTML='';
+            list.appendChild(message);
+          }
         }
         tabs.forEach(function(t){t.addEventListener('click',function(){load(t.getAttribute('data-feed'));});});
         load(active);
