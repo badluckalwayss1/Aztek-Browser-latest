@@ -123,33 +123,6 @@ news = r"""
 # Add a native Android RSS bridge. WebView JavaScript fetch() is subject to CORS.
 bridge = r'''
 private class NewsFeedBridge {
-    private fun fetchArticleImage(articleUrl: String): String {
-        var page: HttpURLConnection? = null
-        return try {
-            page = (URL(articleUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 3500
-                readTimeout = 3500
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                setRequestProperty("Accept", "text/html,application/xhtml+xml")
-            }
-            if (page.responseCode !in 200..299) return ""
-            val html = page.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().take(500_000) }
-            val patterns = listOf(
-                Regex("""<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
-                Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']""", RegexOption.IGNORE_CASE),
-                Regex("""<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
-                Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']""", RegexOption.IGNORE_CASE)
-            )
-            patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.getOrNull(1) }
-                ?.replace("&amp;", "&").orEmpty()
-        } catch (_: Exception) {
-            ""
-        } finally {
-            page?.disconnect()
-        }
-    }
-
     @JavascriptInterface
     fun getNews(category: String): String {
         val feeds = mapOf(
@@ -163,8 +136,8 @@ private class NewsFeedBridge {
         return try {
             connection = (URL(feedUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 12000
-                readTimeout = 12000
+                connectTimeout = 7000
+                readTimeout = 7000
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
                 setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml, */*")
             }
@@ -183,7 +156,7 @@ private class NewsFeedBridge {
             val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
             val nodes = document.getElementsByTagName("item")
             val result = JSONArray()
-            for (i in 0 until minOf(nodes.length, 20)) {
+            for (i in 0 until minOf(nodes.length, 10)) {
                 val item = nodes.item(i) as? Element ?: continue
                 fun value(tag: String): String {
                     val found = item.getElementsByTagName(tag)
@@ -215,9 +188,6 @@ private class NewsFeedBridge {
                 }
                 val title = value("title")
                 val articleLink = value("link")
-                if (image.isBlank() && articleLink.startsWith("http")) {
-                    image = fetchArticleImage(articleLink)
-                }
                 if (title.isNotBlank()) {
                     result.put(JSONObject()
                         .put("title", title)
