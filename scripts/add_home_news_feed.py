@@ -218,14 +218,6 @@ if "private inner class NewsFeedBridge" not in main_source:
     if anchor not in main_source:
         raise SystemExit("Could not find MainActivity class insertion point for native news bridge.")
     main_source = main_source.replace(anchor, bridge + "\n" + anchor, 1)
-    registration = 'addJavascriptInterface(ImageTapBridge(), "AztekImageActions")'
-    if registration not in main_source:
-        raise SystemExit("Could not locate existing WebView JavaScript bridge registration.")
-    main_source = main_source.replace(
-        registration,
-        registration + '\\n            addJavascriptInterface(NewsFeedBridge(), "AztekNews")',
-        1
-    )
     main.write_text(main_source, encoding="utf-8")
     source = main_source
 
