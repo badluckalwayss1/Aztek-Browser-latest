@@ -146,9 +146,12 @@ private class NewsFeedBridge {
             }
             val xml = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val factory = DocumentBuilderFactory.newInstance()
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", false)
             factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
             factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+            factory.isXIncludeAware = false
+            factory.isExpandEntityReferences = false
             val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
             val nodes = document.getElementsByTagName("item")
             val result = JSONArray()
@@ -212,6 +215,6 @@ if "private class NewsFeedBridge" not in main_source:
     main.write_text(main_source, encoding="utf-8")
     source = main_source
 
-source = source.replace(marker, news + "\\n" + marker, 1)
+source = source.replace(marker, news + "\n" + marker, 1)
 main.write_text(source, encoding="utf-8")
 print("Installed live Bangladesh, World, Technology and Sports news cards.")
