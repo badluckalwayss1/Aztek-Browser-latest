@@ -33,7 +33,7 @@ if "AZTEK_CENTER_PAGE_LOADER" not in code:
 
     # Add callbacks to the existing WebViewClient rather than replacing it,
     # preserving its existing navigation, download and error handling.
-    match = re.search(r"(web\.webViewClient\s*=\s*object\s*:\s*WebViewClient\(\)\s*\{)", code)
+    match = re.search(r"((?:web\.)?webViewClient\s*=\s*object\s*:\s*WebViewClient\(\)\s*\{)", code)
     if not match:
         raise SystemExit("Could not locate existing WebViewClient to attach page-loading callbacks")
     start = """            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
