@@ -43,6 +43,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.WindowCompat
 
 class WelcomeActivity : Activity() {
     private val bg = Color.rgb(13, 15, 25)
@@ -52,8 +53,10 @@ class WelcomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        window.navigationBarDividerColor = bg
         showWelcome()
     }
 
@@ -77,7 +80,7 @@ class WelcomeActivity : Activity() {
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(26, 28, 26, 26)
+            setPadding(22, 10, 22, 16)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(12, 14, 24), Color.rgb(40, 20, 42), Color.rgb(12, 24, 39))
@@ -92,28 +95,36 @@ class WelcomeActivity : Activity() {
 
     private fun showWelcome() {
         base("Browse beyond.", "A smoother way to explore the web.")
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
         val emblem = TextView(this).apply {
             text = "✦"
-            textSize = 78f
+            textSize = 64f
             setTextColor(gold)
             gravity = Gravity.CENTER
             background = rounded(Color.argb(45, 255, 255, 255), pink)
-            elevation = 18f
+            elevation = 12f
         }
-        page.addView(emblem, LinearLayout.LayoutParams(156, 156).apply {
-            topMargin = 36; bottomMargin = 28
+        content.addView(emblem, LinearLayout.LayoutParams(112, 112).apply {
+            topMargin = 18; bottomMargin = 18
         })
         emblem.alpha = 0f
-        emblem.scaleX = 0.55f
-        emblem.scaleY = 0.55f
-        emblem.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(750)
+        emblem.scaleX = 0.7f
+        emblem.scaleY = 0.7f
+        emblem.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(650)
             .setInterpolator(DecelerateInterpolator()).start()
-        page.addView(text("Your web. Your way.", 20f, Color.WHITE, true),
+        content.addView(text("Your web. Your way.", 20f, Color.WHITE, true),
             LinearLayout.LayoutParams(-1, 48))
-        page.addView(text("Fast access, thoughtful tools and a browser experience made for you.",
-            14f, Color.rgb(205, 205, 218)), LinearLayout.LayoutParams(-1, 70))
-        val spacer = View(this)
-        page.addView(spacer, LinearLayout.LayoutParams(1, 0, 1f))
+        content.addView(text("Fast access, thoughtful tools and a browser experience made for you.",
+            14f, Color.rgb(205, 205, 218)), LinearLayout.LayoutParams(-1, 64))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(content)
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        }
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val next = Button(this).apply {
             text = "GET STARTED"
             isAllCaps = false
@@ -122,9 +133,11 @@ class WelcomeActivity : Activity() {
             background = rounded(gold)
             setOnClickListener { showTerms() }
         }
-        page.addView(next, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 12 })
+        page.addView(next, LinearLayout.LayoutParams(-1, 52).apply {
+            topMargin = 10; bottomMargin = 4
+        })
         page.addView(text("Welcome to AZKTEK Browser", 12f, Color.GRAY),
-            LinearLayout.LayoutParams(-1, 28))
+            LinearLayout.LayoutParams(-1, 22))
     }
 
     private fun showTerms() {
