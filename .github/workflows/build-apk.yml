@@ -24,8 +24,8 @@ jobs:
         run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
       - name: Add Incognito and translation menu; resize microphone
         run: python3 scripts/add_incognito_translation_and_resize_mic.py "$GITHUB_WORKSPACE"
-      - name: Apply rounded soft-glow tap feedback
-        run: python3 scripts/soft_rounded_glow_feedback.py "$GITHUB_WORKSPACE"
+      - name: Replace rectangular selectors with rounded soft-gold ripple
+        run: python3 scripts/fix_rounded_pressed_state.py "$GITHUB_WORKSPACE"
       - name: Apply Kotlin animation compile fixes
         run: python3 scripts/fix_animation_compile.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
