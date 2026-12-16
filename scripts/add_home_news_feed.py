@@ -122,15 +122,6 @@ news = r"""
 
 # Add a native Android RSS bridge. WebView JavaScript fetch() is subject to CORS.
 bridge = r'''
-import android.webkit.JavascriptInterface
-import org.json.JSONArray
-import org.json.JSONObject
-import org.w3c.dom.Element
-import java.io.ByteArrayInputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import javax.xml.parsers.DocumentBuilderFactory
-
 private class NewsFeedBridge {
     @JavascriptInterface
     fun getNews(category: String): String {
@@ -203,7 +194,7 @@ private class NewsFeedBridge {
 }
 '''
 main_source = main.read_text(encoding="utf-8")
-if "private inner class NewsFeedBridge" not in main_source:
+if "private class NewsFeedBridge" not in main_source:
     main_source = main_source.replace(
         "import java.net.URLEncoder",
         "import java.net.URLEncoder\nimport android.webkit.JavascriptInterface\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport org.w3c.dom.Element\nimport java.io.ByteArrayInputStream\nimport java.net.HttpURLConnection\nimport java.net.URL\nimport javax.xml.parsers.DocumentBuilderFactory",
