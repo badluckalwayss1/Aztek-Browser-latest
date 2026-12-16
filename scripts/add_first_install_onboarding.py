@@ -151,9 +151,7 @@ class WelcomeActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = false
             background = rounded(Color.argb(55, 255, 255, 255))
-            addView(terms, ScrollView.LayoutParams(-1, -2).apply {
-                setMargins(16, 16, 16, 16)
-            })
+            addView(terms)
         }
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             topMargin = 14; bottomMargin = 12
