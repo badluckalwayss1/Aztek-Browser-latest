@@ -133,23 +133,20 @@ class WelcomeActivity : Activity() {
             textSize = 14f
             setTextColor(Color.rgb(232, 232, 240))
             setLineSpacing(5f, 1f)
-            text = "1. ACCEPTANCE
-By selecting “I Agree”, you confirm that you have read and agree to these terms.
-
-2. RESPONSIBLE USE
-Use the browser lawfully. You are responsible for the websites you visit, content you access, and information you submit online.
-
-3. THIRD-PARTY WEBSITES
-AZKTEK Browser can open websites and services operated by others. Those services have their own terms, content and privacy practices. Use them at your discretion.
-
-4. CONTENT AND AVAILABILITY
-Websites may change, become unavailable, or display content that AZKTEK Browser does not control. Browser features may be updated or changed.
-
-5. SECURITY
-Keep your device and browser updated. Do not submit passwords, payment details or other sensitive information to websites unless you trust the website and connection.
-
-6. ACCEPTANCE
-If you do not agree to these terms, do not continue using AZKTEK Browser. You can close this screen without accepting."""
+            text = listOf(
+                "1. ACCEPTANCE",
+                "By selecting I Agree, you confirm that you have read and agree to these terms.",
+                "2. RESPONSIBLE USE",
+                "Use the browser lawfully. You are responsible for the websites you visit, content you access, and information you submit online.",
+                "3. THIRD-PARTY WEBSITES",
+                "AZKTEK Browser can open websites and services operated by others. Those services have their own terms, content and privacy practices. Use them at your discretion.",
+                "4. CONTENT AND AVAILABILITY",
+                "Websites may change, become unavailable, or display content that AZKTEK Browser does not control. Browser features may be updated or changed.",
+                "5. SECURITY",
+                "Keep your device and browser updated. Do not submit sensitive information to websites unless you trust the website and connection.",
+                "6. ACCEPTANCE",
+                "If you do not agree to these terms, do not continue using AZKTEK Browser. You can close this screen without accepting."
+            ).joinToString("\\n\\n")
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = false
