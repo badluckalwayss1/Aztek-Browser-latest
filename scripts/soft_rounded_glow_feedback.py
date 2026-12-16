@@ -11,9 +11,12 @@ source = path.read_text(encoding="utf-8")
 pattern = re.compile(r"(?m)^([ \\t]*)(?:private\\s+)?fun\\s+animateTap\\s*\\(([^)]*)\\)\\s*\\{")
 match = pattern.search(source)
 if not match:
-    if "private fun animateTap(view: View)" in source:
-        raise SystemExit("Found animateTap but could not parse its declaration safely")
-    raise SystemExit("Could not find animateTap(View); refusing to change unrelated UI code")
+    raise SystemExit("Could not find animateTap function; refusing to change unrelated UI code")
+params = match.group(2).split(",")
+first_param = re.match(r"\\s*(\\w+)\\s*:\\s*View\\b", params[0])
+if not first_param:
+    raise SystemExit("animateTap does not start with a View parameter")
+view = first_param.group(1)
 
 start = match.start()
 brace = source.find("{", match.start())
@@ -31,8 +34,7 @@ if end is None:
     raise SystemExit("Could not locate the end of animateTap(View)")
 
 indent = match.group(1)
-view = match.group(2)
-replacement = f'''{indent}private fun animateTap({view}: View) {{
+replacement = f'''{indent}private fun animateTap({match.group(2)}) {{
 {indent}    val originalBackground = {view}.background
 {indent}    val glow = android.graphics.drawable.GradientDrawable().apply {{
 {indent}        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
