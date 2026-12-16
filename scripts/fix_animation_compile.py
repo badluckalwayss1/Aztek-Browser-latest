@@ -16,8 +16,11 @@ replacements = {
 }
 for old, new in replacements.items():
     count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"Expected exactly one occurrence of {old!r}, found {count}")
-    source = source.replace(old, new, 1)
+    if count > 1:
+        raise SystemExit(f"Expected at most one occurrence of {old!r}, found {count}")
+    if count == 1:
+        source = source.replace(old, new, 1)
+    elif new not in source:
+        raise SystemExit(f"Neither old nor fixed form found for {old!r}")
 path.write_text(source, encoding="utf-8")
-print(f"Applied Kotlin compile fixes to {path}")
+print(f"Applied idempotent Kotlin compile fixes to {path}")
