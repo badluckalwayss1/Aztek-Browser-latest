@@ -51,6 +51,41 @@ main = replace_once(
             }""",
     "MainActivity menuEntryTile selector"
 )
+
+# Explicitly target the browser's bottom-sheet menu tile function.
+# The previous selector replacement could match an earlier toolbar icon instead.
+tile_start = main.find("private fun menuEntryTile(")
+if tile_start < 0:
+    raise SystemExit("Could not find menuEntryTile()")
+tile_brace = main.find("{", tile_start)
+depth = 0
+tile_end = None
+for pos in range(tile_brace, len(main)):
+    if main[pos] == "{":
+        depth += 1
+    elif main[pos] == "}":
+        depth -= 1
+        if depth == 0:
+            tile_end = pos + 1
+            break
+if tile_end is None:
+    raise SystemExit("Could not parse menuEntryTile()")
+tile_fn = main[tile_start:tile_end]
+# Replace any existing tile background declaration with the rounded ripple.
+tile_fn, count = __import__("re").subn(
+    r"(?m)^([ \\t]*)(?:background\\s*=\\s*[^\\n]+|setBackgroundResource\\([^\\n]+\\))",
+    r"\\1background = roundedPressRipple(18)",
+    tile_fn,
+    count=1
+)
+if count == 0:
+    tile_fn = tile_fn.replace(
+        "            isFocusable = true",
+        "            isFocusable = true\\n            background = roundedPressRipple(18)",
+        1
+    )
+main = main[:tile_start] + tile_fn + main[tile_end:]
+
 main_path.write_text(main, encoding="utf-8")
 
 settings = settings_path.read_text(encoding="utf-8")
