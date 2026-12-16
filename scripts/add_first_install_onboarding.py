@@ -133,7 +133,7 @@ class WelcomeActivity : Activity() {
             textSize = 14f
             setTextColor(Color.rgb(232, 232, 240))
             setLineSpacing(5f, 1f)
-            text = """1. ACCEPTANCE
+            text = "1. ACCEPTANCE
 By selecting “I Agree”, you confirm that you have read and agree to these terms.
 
 2. RESPONSIBLE USE
