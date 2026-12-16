@@ -123,6 +123,33 @@ news = r"""
 # Add a native Android RSS bridge. WebView JavaScript fetch() is subject to CORS.
 bridge = r'''
 private class NewsFeedBridge {
+    private fun fetchArticleImage(articleUrl: String): String {
+        var page: HttpURLConnection? = null
+        return try {
+            page = (URL(articleUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 3500
+                readTimeout = 3500
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            }
+            if (page.responseCode !in 200..299) return ""
+            val html = page.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().take(500_000) }
+            val patterns = listOf(
+                Regex("""<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
+                Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']""", RegexOption.IGNORE_CASE),
+                Regex("""<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
+                Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']""", RegexOption.IGNORE_CASE)
+            )
+            patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.getOrNull(1) }
+                ?.replace("&amp;", "&").orEmpty()
+        } catch (_: Exception) {
+            ""
+        } finally {
+            page?.disconnect()
+        }
+    }
+
     @JavascriptInterface
     fun getNews(category: String): String {
         val feeds = mapOf(
@@ -163,26 +190,38 @@ private class NewsFeedBridge {
                     return if (found.length > 0) found.item(0).textContent?.trim().orEmpty() else ""
                 }
                 var image = ""
-                val media = item.getElementsByTagName("media:content")
-                if (media.length > 0) image = (media.item(0) as? Element)?.getAttribute("url").orEmpty()
-                if (image.isBlank()) {
-                    val thumb = item.getElementsByTagName("media:thumbnail")
-                    if (thumb.length > 0) image = (thumb.item(0) as? Element)?.getAttribute("url").orEmpty()
+                // Match RSS media tags by namespace/local name; prefixes vary between publishers.
+                val descendants = item.getElementsByTagName("*")
+                for (j in 0 until descendants.length) {
+                    val element = descendants.item(j) as? Element ?: continue
+                    val local = (element.localName ?: element.tagName.substringAfter(":")).lowercase()
+                    if (local == "content" || local == "thumbnail" || local == "enclosure") {
+                        val candidate = element.getAttribute("url").ifBlank { element.getAttribute("href") }
+                        if (candidate.startsWith("https://") || candidate.startsWith("http://")) {
+                            image = candidate
+                            break
+                        }
+                    }
                 }
+                val description = value("description")
+                val encoded = (0 until descendants.length).asSequence()
+                    .mapNotNull { descendants.item(it) as? Element }
+                    .firstOrNull { (it.localName ?: it.tagName.substringAfter(":")).lowercase() == "encoded" }
+                    ?.textContent.orEmpty()
                 if (image.isBlank()) {
-                    val enclosure = item.getElementsByTagName("enclosure")
-                    if (enclosure.length > 0) image = (enclosure.item(0) as? Element)?.getAttribute("url").orEmpty()
-                }
-                if (image.isBlank()) {
-                    val description = value("description")
-                    val match = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(description)
+                    val html = description + " " + encoded
+                    val match = Regex("""<img[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)
                     image = match?.groupValues?.getOrNull(1).orEmpty()
                 }
                 val title = value("title")
+                val articleLink = value("link")
+                if (image.isBlank() && articleLink.startsWith("http")) {
+                    image = fetchArticleImage(articleLink)
+                }
                 if (title.isNotBlank()) {
                     result.put(JSONObject()
                         .put("title", title)
-                        .put("link", value("link"))
+                        .put("link", articleLink)
                         .put("pubDate", value("pubDate"))
                         .put("source", value("source"))
                         .put("thumbnail", image))
