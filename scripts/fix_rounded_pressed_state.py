@@ -53,7 +53,6 @@ main = replace_once(
 )
 
 # Explicitly target the browser's bottom-sheet menu tile function.
-# The previous selector replacement could match an earlier toolbar icon instead.
 tile_start = main.find("private fun menuEntryTile(")
 if tile_start < 0:
     raise SystemExit("Could not find menuEntryTile()")
@@ -71,19 +70,19 @@ for pos in range(tile_brace, len(main)):
 if tile_end is None:
     raise SystemExit("Could not parse menuEntryTile()")
 tile_fn = main[tile_start:tile_end]
-# Replace any existing tile background declaration with the rounded ripple.
-tile_fn, count = __import__("re").subn(
-    r"(?m)^([ \\t]*)(?:background\\s*=\\s*[^\\n]+|setBackgroundResource\\([^\\n]+\\))",
-    r"\\1background = roundedPressRipple(18)",
-    tile_fn,
-    count=1
-)
-if count == 0:
-    tile_fn = tile_fn.replace(
-        "            isFocusable = true",
-        "            isFocusable = true\\n            background = roundedPressRipple(18)",
-        1
-    )
+if "background = roundedPressRipple(18)" not in tile_fn:
+    if "setBackgroundResource(android.R.drawable.list_selector_background)" in tile_fn:
+        tile_fn = tile_fn.replace(
+            "setBackgroundResource(android.R.drawable.list_selector_background)",
+            "background = roundedPressRipple(18)", 1
+        )
+    elif "isFocusable = true" in tile_fn:
+        tile_fn = tile_fn.replace(
+            "isFocusable = true",
+            "isFocusable = true\n            background = roundedPressRipple(18)", 1
+        )
+    else:
+        raise SystemExit("Could not find safe insertion point in menuEntryTile()")
 main = main[:tile_start] + tile_fn + main[tile_end:]
 
 main_path.write_text(main, encoding="utf-8")
