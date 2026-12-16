@@ -111,6 +111,107 @@ news = r"""
       </script>
       <!-- /AZKTEK_LIVE_NEWS_FEED -->
 """
+
+# Add a native Android RSS bridge. WebView JavaScript fetch() is subject to CORS.
+bridge = r'''
+import android.webkit.JavascriptInterface
+import org.json.JSONArray
+import org.json.JSONObject
+import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import javax.xml.parsers.DocumentBuilderFactory
+
+private inner class NewsFeedBridge {
+    @JavascriptInterface
+    fun getNews(category: String): String {
+        val feeds = mapOf(
+            "bangladesh" to "https://news.google.com/rss/search?q=Bangladesh&hl=en-BD&gl=BD&ceid=BD:en",
+            "world" to "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en&gl=US&ceid=US:en",
+            "technology" to "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en&gl=US&ceid=US:en",
+            "sports" to "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en&gl=US&ceid=US:en"
+        )
+        val feedUrl = feeds[category] ?: feeds.getValue("bangladesh")
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(feedUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12000
+                readTimeout = 12000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml, */*")
+            }
+            if (connection.responseCode !in 200..299) {
+                return JSONObject().put("error", "News server returned HTTP " + connection.responseCode).toString()
+            }
+            val xml = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val factory = DocumentBuilderFactory.newInstance()
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
+            val nodes = document.getElementsByTagName("item")
+            val result = JSONArray()
+            for (i in 0 until minOf(nodes.length, 20)) {
+                val item = nodes.item(i) as? Element ?: continue
+                fun value(tag: String): String {
+                    val found = item.getElementsByTagName(tag)
+                    return if (found.length > 0) found.item(0).textContent?.trim().orEmpty() else ""
+                }
+                var image = ""
+                val media = item.getElementsByTagName("media:content")
+                if (media.length > 0) image = (media.item(0) as? Element)?.getAttribute("url").orEmpty()
+                if (image.isBlank()) {
+                    val thumb = item.getElementsByTagName("media:thumbnail")
+                    if (thumb.length > 0) image = (thumb.item(0) as? Element)?.getAttribute("url").orEmpty()
+                }
+                if (image.isBlank()) {
+                    val enclosure = item.getElementsByTagName("enclosure")
+                    if (enclosure.length > 0) image = (enclosure.item(0) as? Element)?.getAttribute("url").orEmpty()
+                }
+                if (image.isBlank()) {
+                    val description = value("description")
+                    val match = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(description)
+                    image = match?.groupValues?.getOrNull(1).orEmpty()
+                }
+                val title = value("title")
+                if (title.isNotBlank()) {
+                    result.put(JSONObject()
+                        .put("title", title)
+                        .put("link", value("link"))
+                        .put("pubDate", value("pubDate"))
+                        .put("source", value("source"))
+                        .put("thumbnail", image))
+                }
+            }
+            JSONObject().put("items", result).toString()
+        } catch (error: Exception) {
+            JSONObject().put("error", error.message ?: "Unable to load news").toString()
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
+'''
+main_source = main.read_text(encoding="utf-8")
+if "private inner class NewsFeedBridge" not in main_source:
+    main_source = main_source.replace(
+        "import java.net.URLEncoder",
+        "import java.net.URLEncoder\nimport android.webkit.JavascriptInterface\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport org.w3c.dom.Element\nimport java.io.ByteArrayInputStream\nimport java.net.HttpURLConnection\nimport java.net.URL\nimport javax.xml.parsers.DocumentBuilderFactory",
+        1
+    )
+    main_source = main_source.replace(
+        'addJavascriptInterface(ImageTapBridge(), "AztekImageActions")',
+        'addJavascriptInterface(ImageTapBridge(), "AztekImageActions")\n            addJavascriptInterface(NewsFeedBridge(), "AztekNews")',
+        1
+    )
+    anchor = "    private fun homeHtml() = "
+    if anchor not in main_source:
+        raise SystemExit("Could not find MainActivity class insertion point for native news bridge.")
+    main_source = main_source.replace(anchor, bridge + "\n" + anchor, 1)
+    main.write_text(main_source, encoding="utf-8")
+
 source = source.replace(marker, news + "\n" + marker, 1)
 main.write_text(source, encoding="utf-8")
 print("Installed live Bangladesh, World, Technology and Sports news cards.")
