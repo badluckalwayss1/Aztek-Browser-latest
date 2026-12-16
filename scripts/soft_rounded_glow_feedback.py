@@ -8,7 +8,7 @@ source = path.read_text(encoding="utf-8")
 
 # Replace the existing tap animation with a rounded, low-opacity gold glow.
 # Keep the original background so the pressed effect never becomes a persistent yellow tile.
-pattern = re.compile(r"(?m)^([ \\t]*)(?:private\\s+)?fun\\s+animateTap\\s*\\(\\s*(\\w+)\\s*:\\s*View\\s*\\)\\s*\\{")
+pattern = re.compile(r"(?m)^([ \\t]*)(?:private\\s+)?fun\\s+animateTap\\s*\\(([^)]*)\\)\\s*\\{")
 match = pattern.search(source)
 if not match:
     if "private fun animateTap(view: View)" in source:
