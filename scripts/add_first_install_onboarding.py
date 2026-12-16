@@ -49,6 +49,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -140,7 +141,7 @@ class WelcomeActivity : Activity() {
                 intArrayOf(Color.rgb(12, 14, 24), Color.rgb(40, 20, 42), Color.rgb(12, 24, 39))
             )
         }
-        scroll.addView(page, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(page, FrameLayout.LayoutParams(-1, -2))
         setContentView(scroll)
         scroll.requestApplyInsets()
 
