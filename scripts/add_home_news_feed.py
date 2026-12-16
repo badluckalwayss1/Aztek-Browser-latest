@@ -131,7 +131,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import javax.xml.parsers.DocumentBuilderFactory
 
-private inner class NewsFeedBridge {
+private class NewsFeedBridge {
     @JavascriptInterface
     fun getNews(category: String): String {
         val feeds = mapOf(
