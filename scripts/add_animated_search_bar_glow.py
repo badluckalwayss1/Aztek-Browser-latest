@@ -27,14 +27,26 @@ new = """        // AZTEK_ANIMATED_SEARCH_GLOW: rotating spectrum rim with a rad
             elevation = dp(12).toFloat()
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            addView(AztekAnimatedSearchBorderView(this@MainActivity),
-                FrameLayout.LayoutParams(-1, -1))
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
 """
 if old not in s:
     raise SystemExit("Could not find the known home search-bar FrameLayout; no changes made.")
 s = s.replace(old, new, 1)
+controls = """        searchGlow.addView(TextView(this).apply {
+            text = "🎙"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(85, 85, 90))
+            setOnClickListener { animateTap(this); voiceSearch() }
+        }, FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL))
+"""
+if controls not in s:
+    raise SystemExit("Could not find the search-bar controls; no changes made.")
+s = s.replace(controls, controls + """        // Draw the animated rim above the white address field.
+        searchGlow.addView(AztekAnimatedSearchBorderView(this@MainActivity),
+            FrameLayout.LayoutParams(-1, -1))
+""", 1)
 s += r'''
 
 /** Rotating multicolor rim and soft red neon halo for the home search field. */
@@ -51,12 +63,12 @@ private class AztekAnimatedSearchBorderView(context: android.content.Context) : 
     )
     private val halo = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 3.2f * density
+        strokeWidth = 4.2f * density
         color = Color.rgb(255, 25, 55)
     }
     private val rim = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 2.1f * density
+        strokeWidth = 2.8f * density
         shader = spectrum
     }
     private var angle = 0f
@@ -90,11 +102,11 @@ private class AztekAnimatedSearchBorderView(context: android.content.Context) : 
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
-        val inset = 8f * density
+        val inset = 2.2f * density
         val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
-        val radius = 38f * density
+        val radius = 40f * density
         halo.alpha = (95 + pulse * 125).toInt().coerceIn(0, 220)
-        halo.setShadowLayer((7f + pulse * 10f) * density, 0f, 0f, Color.rgb(255, 20, 55))
+        halo.setShadowLayer((8f + pulse * 11f) * density, 0f, 0f, Color.rgb(255, 20, 55))
         canvas.drawRoundRect(rect, radius, radius, halo)
         matrix.setRotate(angle, width / 2f, height / 2f)
         spectrum.setLocalMatrix(matrix)
