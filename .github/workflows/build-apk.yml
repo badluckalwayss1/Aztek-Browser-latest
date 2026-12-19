@@ -66,3 +66,5 @@ jobs:
 # Rebuild after welcome-screen Kotlin LayoutParams correction.
 
 # Keep home rendering responsive during native news loading.
+
+# Search bar neon build enabled.
