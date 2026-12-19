@@ -40,8 +40,8 @@ s = s.replace(address_line, address_line + """
         // Draw the animated rim above the white address field; buttons are added above it.
         searchGlow.addView(AztekAnimatedSearchBorderView(this@MainActivity),
             FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT + dp(96),
-                FrameLayout.LayoutParams.MATCH_PARENT + dp(56)
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
             ).apply {
                 // Give the drawing canvas real extra dimensions; negative margins alone
                 // do not enlarge a View's canvas and Android clips drawing at its bounds.
