@@ -39,8 +39,12 @@ if address_line not in s:
 s = s.replace(address_line, address_line + """
         // Draw the animated rim above the white address field; buttons are added above it.
         searchGlow.addView(AztekAnimatedSearchBorderView(this@MainActivity),
-            FrameLayout.LayoutParams(-1, -1).apply {
-                // Expand the flame halo beyond the search field toward the home icon.
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT + dp(96),
+                FrameLayout.LayoutParams.MATCH_PARENT + dp(56)
+            ).apply {
+                // Give the drawing canvas real extra dimensions; negative margins alone
+                // do not enlarge a View's canvas and Android clips drawing at its bounds.
                 leftMargin = -dp(48)
                 rightMargin = -dp(48)
                 topMargin = -dp(28)
@@ -102,13 +106,19 @@ private class AztekAnimatedSearchBorderView(context: android.content.Context) : 
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
-        val inset = 2.2f * density
-        val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
+        val inset = 48f * density
+        val verticalInset = 28f * density
+        // Keep the spectrum rim aligned with the white search field while the larger
+        // View canvas provides room for the surrounding flame to actually be drawn.
+        val rect = android.graphics.RectF(
+            inset + 2.2f * density, verticalInset + 2.2f * density,
+            width - inset - 2.2f * density, height - verticalInset - 2.2f * density
+        )
         val radius = 40f * density
-        // Broad layered red light creates a fire-like aura around the whole search area.
+        // Broad layered red light fills the expanded canvas around the search area.
         val flameRect = android.graphics.RectF(
-            -42f * density, -22f * density,
-            width + 42f * density, height + 22f * density
+            3f * density, 3f * density,
+            width - 3f * density, height - 3f * density
         )
         halo.alpha = (125 + pulse * 120).toInt().coerceIn(0, 245)
         halo.strokeWidth = (13f + pulse * 7f) * density
