@@ -14,7 +14,7 @@ if "class BubbleBackgroundView" in s:
 
 s = s.replace(
     "import android.graphics.Color\n",
-    "import android.graphics.Color\nimport android.graphics.Canvas\nimport android.graphics.Paint\nimport android.graphics.RadialGradient\nimport android.graphics.Shader\nimport android.os.SystemClock\n"
+    "import android.graphics.Color\nimport android.graphics.Canvas\nimport android.graphics.Paint\nimport android.graphics.RadialGradient\nimport android.graphics.Shader\nimport android.os.SystemClock\nimport android.view.MotionEvent\nimport android.media.ToneGenerator\nimport android.media.AudioManager\n"
 )
 s = s.replace(
     "        val scroll = ScrollView(this).apply {\n",
@@ -115,6 +115,36 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
         }
         paint.shader = null
         postInvalidateOnAnimation()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_DOWN) return true
+        val now = SystemClock.uptimeMillis()
+        val t = (now - startedAt) / 1000f
+        val w = width.toFloat()
+        val h = height.toFloat()
+        bubbles.forEachIndexed { index, b ->
+            if (poppedAt.containsKey(index)) return@forEachIndexed
+            val cycle = (b.phase + t * b.speed) % 1.25f
+            val y = h * (1.12f - cycle)
+            val x = w * (b.x + kotlin.math.sin(t * 0.24f + index) * b.drift)
+            val pulse = 0.91f + 0.09f * kotlin.math.sin(t * 1.1f + b.phase * 6.28f)
+            val radius = b.radius * resources.displayMetrics.density * pulse
+            val dx = event.x - x
+            val dy = event.y - y
+            if (dx * dx + dy * dy <= radius * radius) {
+                poppedAt[index] = now
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 85)
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        tone.release()
+        super.onDetachedFromWindow()
     }
 }
 '''.replace("List( thirty )", "List(30)")
