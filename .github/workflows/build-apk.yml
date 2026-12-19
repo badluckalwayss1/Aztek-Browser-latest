@@ -26,6 +26,29 @@ jobs:
           test -f /tmp/aztek-project/app/build.gradle.kts
           cp -a /tmp/aztek-project/. "$GITHUB_WORKSPACE/"
 
+      - name: Fix Kotlin view listener and Canvas signature
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/azktek/browser/MainActivity.kt")
+          s = p.read_text(encoding="utf-8")
+          old_listener = "searchGlow.setOnClickListener { animateTap(this); showSearchOverlay() }"
+          new_listener = "searchGlow.setOnClickListener { animateTap(searchGlow); showSearchOverlay() }"
+          if old_listener in s:
+              s = s.replace(old_listener, new_listener, 1)
+          elif new_listener not in s:
+              raise SystemExit("Could not find expected searchGlow click listener")
+          old_draw = "override fun onDraw(canvas) {"
+          new_draw = "override fun onDraw(canvas: android.graphics.Canvas) {"
+          if old_draw in s:
+              s = s.replace(old_draw, new_draw, 1)
+          elif new_draw not in s:
+              raise SystemExit("Could not find expected nav icon onDraw declaration")
+          p.write_text(s, encoding="utf-8")
+          print("Applied Kotlin compile fixes.")
+          PY
+
       - name: Verify Background Theme integration
         run: python3 scripts/add_background_themes.py
 
