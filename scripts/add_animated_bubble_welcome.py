@@ -45,8 +45,10 @@ s = s.replace(
                     intArrayOf(Color.rgb(7, 10, 24), Color.rgb(35, 13, 43), Color.rgb(8, 25, 42))
                 )
             )
-            addView(BubbleBackgroundView(this@WelcomeActivity), FrameLayout.LayoutParams(-1, -1))
+            val bubbleLayer = BubbleBackgroundView(this@WelcomeActivity)
+            addView(bubbleLayer, FrameLayout.LayoutParams(-1, -1))
             addView(scroll, FrameLayout.LayoutParams(-1, -1))
+            scroll.setOnTouchListener { _, event -> bubbleLayer.onTouchEvent(event); false }
         }
         setContentView(stage)
 """
@@ -74,6 +76,8 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
         )
     }
     private var startedAt = 0L
+    private val poppedAt = mutableMapOf<Int, Long>()
+    private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -87,7 +91,25 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
         val t = (SystemClock.uptimeMillis() - startedAt) / 1000f
         val w = width.toFloat()
         val h = height.toFloat()
+        poppedAt.entries.removeAll { now -> SystemClock.uptimeMillis() - now.value > 480L }
+        poppedAt.forEach { (index, popped) ->
+            val age = (SystemClock.uptimeMillis() - popped).toFloat() / 480f
+            if (age < 1f) {
+                val b = bubbles[index]
+                val cycle = (b.phase + t * b.speed) % 1.25f
+                val by = h * (1.12f - cycle)
+                val bx = w * (b.x + kotlin.math.sin(t * 0.24f + index) * b.drift)
+                for (particle in 0 until 12) {
+                    val angle = particle * (Math.PI.toFloat() / 6f)
+                    val distance = (radiusFor(b, resources.displayMetrics.density) * (0.35f + age * 1.8f))
+                    paint.style = Paint.Style.FILL
+                    paint.color = (b.hue and 0x00FFFFFF) or (((1f - age) * 190f).toInt().coerceIn(0, 190) shl 24)
+                    canvas.drawCircle(bx + kotlin.math.cos(angle) * distance, by + kotlin.math.sin(angle) * distance, (5f * (1f - age)).coerceAtLeast(0.8f), paint)
+                }
+            }
+        }
         bubbles.forEachIndexed { index, b ->
+            if (poppedAt.containsKey(index)) return@forEachIndexed
             val cycle = (b.phase + t * b.speed) % 1.25f
             val y = h * (1.12f - cycle)
             val x = w * (b.x + kotlin.math.sin(t * 0.24f + index) * b.drift)
@@ -116,6 +138,8 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
         paint.shader = null
         postInvalidateOnAnimation()
     }
+
+    private fun radiusFor(b: Bubble, density: Float): Float = b.radius * density
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_DOWN) return true
