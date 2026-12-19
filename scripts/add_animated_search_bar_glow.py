@@ -39,7 +39,13 @@ if address_line not in s:
 s = s.replace(address_line, address_line + """
         // Draw the animated rim above the white address field; buttons are added above it.
         searchGlow.addView(AztekAnimatedSearchBorderView(this@MainActivity),
-            FrameLayout.LayoutParams(-1, -1))
+            FrameLayout.LayoutParams(-1, -1).apply {
+                // Expand the flame halo beyond the search field toward the home icon.
+                leftMargin = -dp(48)
+                rightMargin = -dp(48)
+                topMargin = -dp(28)
+                bottomMargin = -dp(28)
+            })
 """, 1)
 s += r'''
 
@@ -99,12 +105,22 @@ private class AztekAnimatedSearchBorderView(context: android.content.Context) : 
         val inset = 2.2f * density
         val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
         val radius = 40f * density
-        halo.alpha = (95 + pulse * 125).toInt().coerceIn(0, 220)
-        halo.setShadowLayer((8f + pulse * 11f) * density, 0f, 0f, Color.rgb(255, 20, 55))
+        // Broad layered red light creates a fire-like aura around the whole search area.
+        val flameRect = android.graphics.RectF(
+            -42f * density, -22f * density,
+            width + 42f * density, height + 22f * density
+        )
+        halo.alpha = (125 + pulse * 120).toInt().coerceIn(0, 245)
+        halo.strokeWidth = (13f + pulse * 7f) * density
+        halo.setShadowLayer((25f + pulse * 22f) * density, 0f, 0f, Color.rgb(255, 12, 28))
+        canvas.drawRoundRect(flameRect, radius + 22f * density, radius + 22f * density, halo)
+        halo.alpha = (80 + pulse * 100).toInt().coerceIn(0, 190)
+        halo.strokeWidth = 5f * density
+        halo.setShadowLayer((13f + pulse * 14f) * density, 0f, 0f, Color.rgb(255, 65, 12))
         canvas.drawRoundRect(rect, radius, radius, halo)
         matrix.setRotate(angle, width / 2f, height / 2f)
         spectrum.setLocalMatrix(matrix)
-        rim.setShadowLayer(5f * density, 0f, 0f, Color.rgb(255, 35, 100))
+        rim.setShadowLayer(9f * density, 0f, 0f, Color.rgb(255, 35, 55))
         canvas.drawRoundRect(rect, radius, radius, rim)
         halo.clearShadowLayer()
         rim.clearShadowLayer()
