@@ -2,19 +2,48 @@
 """Add a lightweight animated glass-bubble backdrop to first-run welcome/terms screens."""
 from pathlib import Path
 import sys
+import math
+import random
+import struct
+import wave
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
 path = root / "app/src/main/java/com/azktek/browser/WelcomeActivity.kt"
 if not path.exists():
     raise SystemExit(f"WelcomeActivity not found: {path}")
 s = path.read_text(encoding="utf-8")
+
+# Synthesize a short, original cinematic blast effect (low boom + sharp noisy crack).
+raw_dir = root / "app/src/main/res/raw"
+raw_dir.mkdir(parents=True, exist_ok=True)
+blast_path = raw_dir / "bubble_blast.wav"
+sample_rate = 22050
+duration = 0.62
+rng = random.Random(240619)
+frames = bytearray()
+for n in range(int(sample_rate * duration)):
+    t = n / sample_rate
+    decay = math.exp(-t * 7.0)
+    thump_env = math.exp(-t * 15.0)
+    sweep_hz = 105.0 - 68.0 * min(t / duration, 1.0)
+    phase = 2.0 * math.pi * sweep_hz * t
+    low_boom = math.sin(phase) * thump_env * 0.82
+    crack = rng.uniform(-1.0, 1.0) * decay * (0.48 if t < 0.22 else 0.22)
+    rumble = math.sin(2.0 * math.pi * 43.0 * t) * decay * 0.22
+    sample = max(-1.0, min(1.0, low_boom + crack + rumble))
+    frames.extend(struct.pack("<h", int(sample * 26000)))
+with wave.open(str(blast_path), "wb") as audio:
+    audio.setnchannels(1)
+    audio.setsampwidth(2)
+    audio.setframerate(sample_rate)
+    audio.writeframes(frames)
 if "class BubbleBackgroundView" in s:
     print("Animated bubble backdrop already installed.")
     raise SystemExit(0)
 
 s = s.replace(
     "import android.graphics.Color\n",
-    "import android.graphics.Color\nimport android.graphics.Canvas\nimport android.graphics.Paint\nimport android.graphics.RadialGradient\nimport android.graphics.Shader\nimport android.os.SystemClock\nimport android.view.MotionEvent\nimport android.media.ToneGenerator\nimport android.media.AudioManager\n"
+    "import android.graphics.Color\nimport android.graphics.Canvas\nimport android.graphics.Paint\nimport android.graphics.RadialGradient\nimport android.graphics.Shader\nimport android.os.SystemClock\nimport android.view.MotionEvent\nimport android.media.MediaPlayer\n"
 )
 s = s.replace(
     "        val scroll = ScrollView(this).apply {\n",
@@ -77,7 +106,6 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
     }
     private var startedAt = 0L
     private val poppedAt = mutableMapOf<Int, Long>()
-    private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -158,7 +186,10 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
             val dy = event.y - y
             if (dx * dx + dy * dy <= radius * radius) {
                 poppedAt[index] = now
-                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 85)
+                MediaPlayer.create(context, R.raw.bubble_blast)?.apply {
+                    setOnCompletionListener { it.release() }
+                    start()
+                }
                 invalidate()
                 return true
             }
@@ -167,7 +198,6 @@ private class BubbleBackgroundView(context: android.content.Context) : View(cont
     }
 
     override fun onDetachedFromWindow() {
-        tone.release()
         super.onDetachedFromWindow()
     }
 }
