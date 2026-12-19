@@ -18,8 +18,6 @@ jobs:
           test -f /tmp/azktek-project/settings.gradle.kts
           test -f /tmp/azktek-project/app/build.gradle.kts
           cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
-      - name: Apply white search popup and animated rainbow borders
-        run: python3 scripts/update_search_overlay.py "$GITHUB_WORKSPACE"
       - name: Remove home top header
         run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
       - name: Install golden Yandex microphone
@@ -44,6 +42,8 @@ jobs:
         run: python3 scripts/add_animated_bubble_welcome.py "$GITHUB_WORKSPACE"
       - name: Add narrow animated rainbow search border
         run: python3 scripts/add_animated_search_bar_glow.py "$GITHUB_WORKSPACE"
+      - name: Apply white search popup and animated rainbow borders
+        run: python3 scripts/update_search_overlay.py "$GITHUB_WORKSPACE"
       - name: Add live photo news feed below home shortcuts
         run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
