@@ -43,15 +43,8 @@ s = s.replace(address_line, address_line + """
             FrameLayout.LayoutParams(-1, -1))
 """, 1)
 
-# Narrow the complete search control by 24dp and keep it visually centered.
-anchor = '        searchGlow.addView(TextView(this).apply { text = "🎙"'
-pos = s.find(anchor)
-if pos < 0:
-    raise SystemExit("Could not find the microphone control to finish the search-bar layout patch.")
-end = s.find("\n", s.find("})", pos))
-if end < 0:
-    raise SystemExit("Could not locate the end of the microphone control.")
-s = s[:end+1] + """
+# Narrow the complete search control after its parent has measured it.
+narrow_block = """
         searchGlow.post {
             val lp = searchGlow.layoutParams
             if (lp != null && searchGlow.width > dp(24)) {
@@ -60,7 +53,8 @@ s = s[:end+1] + """
                 searchGlow.translationX = dp(12).toFloat()
             }
         }
-""" + s[end+1:]
+"""
+s = s.replace(address_line, address_line + narrow_block, 1)
 
 s += r'''
 
