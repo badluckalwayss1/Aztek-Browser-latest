@@ -33,17 +33,11 @@ new = """        // AZTEK_ANIMATED_SEARCH_GLOW: rotating spectrum rim with a rad
 if old not in s:
     raise SystemExit("Could not find the known home search-bar FrameLayout; no changes made.")
 s = s.replace(old, new, 1)
-controls = """        searchGlow.addView(TextView(this).apply {
-            text = "🎙"
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(85, 85, 90))
-            setOnClickListener { animateTap(this); voiceSearch() }
-        }, FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL))
-"""
-if controls not in s:
-    raise SystemExit("Could not find the search-bar controls; no changes made.")
-s = s.replace(controls, controls + """        // Draw the animated rim above the white address field.
+address_line = "        searchGlow.addView(address, FrameLayout.LayoutParams(-1, -1))"
+if address_line not in s:
+    raise SystemExit("Could not find the address field insertion point; no changes made.")
+s = s.replace(address_line, address_line + """
+        // Draw the animated rim above the white address field; buttons are added above it.
         searchGlow.addView(AztekAnimatedSearchBorderView(this@MainActivity),
             FrameLayout.LayoutParams(-1, -1))
 """, 1)
