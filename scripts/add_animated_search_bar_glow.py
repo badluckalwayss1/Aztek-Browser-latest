@@ -76,7 +76,7 @@ private class AztekRainbowSearchBorderView(context: android.content.Context) : V
     private val matrix = android.graphics.Matrix()
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 2.4f * density
+        strokeWidth = 3.6f * density
     }
 
     init {
@@ -106,7 +106,7 @@ private class AztekRainbowSearchBorderView(context: android.content.Context) : V
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
-        val inset = paint.strokeWidth / 2f + 1f * density
+        val inset = paint.strokeWidth / 2f
         val rect = android.graphics.RectF(
             inset, inset, width - inset, height - inset
         )
