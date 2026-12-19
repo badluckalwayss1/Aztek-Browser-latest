@@ -18,6 +18,8 @@ jobs:
           test -f /tmp/azktek-project/settings.gradle.kts
           test -f /tmp/azktek-project/app/build.gradle.kts
           cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
+      - name: Apply white search popup and animated rainbow borders
+        run: python3 scripts/update_search_overlay.py "$GITHUB_WORKSPACE"
       - name: Remove home top header
         run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
       - name: Install golden Yandex microphone
