@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Replace AZKTEK's recent-tabs list with a swipeable preview-card carousel."""
+"""Install AZTEK Recent Tabs with switchable Grid, Card and Stack layouts."""
 from pathlib import Path
 import sys
+
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
 main = root / 'app/src/main/java/com/azktek/browser/MainActivity.kt'
 if not main.exists():
@@ -11,124 +12,222 @@ start = s.find('    private fun showTabs() {')
 end = s.find('    private fun showWorkspacePicker() {', start)
 if start < 0 or end < 0:
     raise SystemExit('Could not locate showTabs() boundaries')
-if 'AZKTEK_RECENT_TABS_CAROUSEL' in s:
-    print('Recent tabs carousel already installed.')
-    raise SystemExit(0)
-method = r'''    // AZKTEK_RECENT_TABS_CAROUSEL
+
+method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
     private fun showTabs() {
         captureTabScreenshot()
+        var selectedLayout = "Card"
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(18, 19, 20), Color.rgb(27, 27, 29), Color.rgb(12, 13, 14))
             )
         }
-        val carousel = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            clipToPadding = false
-            isFillViewport = false
-            setPadding(0, dp(12), 0, dp(12))
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(8))
         }
-        val cards = LinearLayout(this).apply {
+        header.addView(TextView(this).apply {
+            text = "Recent Tabs"
+            textSize = 23f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+        })
+        header.addView(TextView(this).apply {
+            text = "Choose how your tabs are displayed"
+            textSize = 12f
+            setTextColor(Color.rgb(160, 160, 166))
+            setPadding(0, dp(3), 0, dp(10))
+        })
+        val selector = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), 0, dp(14), 0)
+            gravity = Gravity.CENTER
+            background = rounded(Color.rgb(35, 35, 38), 14)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        val cardWidth = (resources.displayMetrics.widthPixels * 0.72f).toInt()
-        val cardHeight = (resources.displayMetrics.heightPixels * 0.61f).toInt()
-        tabs.forEachIndexed { index, url ->
-            val host = if (url.isBlank()) "AZKTEK Start Page" else
+        val content = FrameLayout(this)
+        val buttons = mutableMapOf<String, TextView>()
+        fun makeTabCard(index: Int, width: Int, height: Int): View {
+            val url = tabs.getOrNull(index).orEmpty()
+            val host = if (url.isBlank()) "AZTEK Start Page" else
                 url.removePrefix("https://").removePrefix("http://").substringBefore("/").ifBlank { url }.take(42)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(Color.rgb(25, 25, 27), 17)
+                background = rounded(Color.rgb(25, 25, 27), 17).apply {
+                    if (index == currentTab) setStroke(dp(2), Color.rgb(218, 183, 94))
+                }
                 clipToOutline = true
                 elevation = dp(if (index == currentTab) 12 else 5).toFloat()
-                if (index == currentTab) background = rounded(Color.rgb(25, 25, 27), 17).apply {
-                    setStroke(dp(2), Color.rgb(218, 183, 94))
-                }
                 setOnClickListener { selectTab(index) }
             }
             val titleBar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(13), 0, dp(9), 0)
+                setPadding(dp(11), 0, dp(6), 0)
                 setBackgroundColor(Color.rgb(31, 31, 33))
             }
             titleBar.addView(TextView(this).apply {
                 text = host
-                textSize = 14f
+                textSize = 13f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(Color.rgb(220, 220, 224))
+                setTextColor(Color.rgb(230, 230, 234))
                 gravity = Gravity.CENTER_VERTICAL
-            }, LinearLayout.LayoutParams(0, dp(52), 1f))
+            }, LinearLayout.LayoutParams(0, dp(46), 1f))
             titleBar.addView(TextView(this).apply {
                 text = "×"
-                textSize = 25f
+                textSize = 24f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(190, 190, 195))
+                setTextColor(Color.rgb(195, 195, 200))
                 contentDescription = "Close $host tab"
-                setOnClickListener { closeTab(index) }
+                setOnClickListener {
+                    closeTab(index)
+                    showTabs()
+                }
             }, LinearLayout.LayoutParams(dp(38), dp(44)))
             card.addView(titleBar)
             val preview = FrameLayout(this).apply { setBackgroundColor(Color.rgb(17, 17, 18)) }
-            val shot = ImageView(this).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setBackgroundColor(Color.rgb(17, 17, 18))
-                setImageBitmap(tabPreviews.getOrNull(index))
-                contentDescription = "Preview of $host"
-            }
-            preview.addView(shot, FrameLayout.LayoutParams(-1, -1))
-            if (tabPreviews.getOrNull(index) == null) {
+            val bitmap = tabPreviews.getOrNull(index)
+            if (bitmap != null) {
+                preview.addView(ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(bitmap)
+                    contentDescription = "Preview of $host"
+                }, FrameLayout.LayoutParams(-1, -1))
+            } else {
                 preview.addView(TextView(this).apply {
                     text = if (url.isBlank()) "AZTEK Browser" else host
-                    textSize = 16f
+                    textSize = 15f
                     gravity = Gravity.CENTER
                     setTextColor(Color.rgb(160, 160, 166))
-                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
                 }, FrameLayout.LayoutParams(-1, -1))
             }
             card.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
-            val params = LinearLayout.LayoutParams(cardWidth, cardHeight)
-            params.marginStart = dp(9)
-            params.marginEnd = dp(9)
-            cards.addView(card, params)
-            card.alpha = 0f
-            card.translationY = dp(20).toFloat()
-            card.animate().alpha(1f).translationY(0f).setStartDelay(index * 45L)
-                .setDuration(260).start()
+            card.layoutParams = LinearLayout.LayoutParams(width, height)
+            return card
         }
-        carousel.addView(cards)
-        screen.addView(carousel, LinearLayout.LayoutParams(-1, 0, 1f))
-        carousel.post {
-            val target = (currentTab * (cardWidth + dp(18)) - (resources.displayMetrics.widthPixels - cardWidth) / 2)
-                .coerceAtLeast(0)
-            carousel.smoothScrollTo(target, 0)
+        fun renderTabs(layout: String) {
+            selectedLayout = layout
+            buttons.forEach { (name, button) ->
+                button.background = rounded(
+                    if (name == layout) Color.rgb(126, 83, 29) else Color.TRANSPARENT, 10
+                )
+                button.setTextColor(if (name == layout) Color.WHITE else Color.rgb(180, 180, 186))
+            }
+            content.removeAllViews()
+            val screenWidth = resources.displayMetrics.widthPixels
+            when (layout) {
+                "Grid" -> {
+                    val scroll = ScrollView(this).apply { isFillViewport = true }
+                    val column = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(8), dp(10), dp(8), dp(18))
+                    }
+                    var i = 0
+                    while (i < tabs.size) {
+                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                        for (j in 0..1) {
+                            val index = i + j
+                            if (index < tabs.size) {
+                                val cell = LinearLayout(this).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+                                cell.addView(makeTabCard(index, -1, dp(235)), LinearLayout.LayoutParams(-1, dp(235)))
+                                row.addView(cell, LinearLayout.LayoutParams(0, dp(245), 1f))
+                            } else {
+                                row.addView(View(this), LinearLayout.LayoutParams(0, dp(245), 1f))
+                            }
+                        }
+                        column.addView(row)
+                        i += 2
+                    }
+                    scroll.addView(column)
+                    content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+                }
+                "Stack" -> {
+                    val scroll = ScrollView(this).apply { isFillViewport = true }
+                    val pile = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(20), dp(18), dp(20), dp(28))
+                    }
+                    tabs.indices.forEach { index ->
+                        val holder = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(2), if (index == 0) 0 else dp(8), dp(2), dp(8))
+                        }
+                        holder.addView(makeTabCard(index, -1, dp(210)), LinearLayout.LayoutParams(-1, dp(210)))
+                        pile.addView(holder)
+                    }
+                    scroll.addView(pile)
+                    content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+                }
+                else -> {
+                    val scroll = HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        overScrollMode = View.OVER_SCROLL_NEVER
+                        isFillViewport = false
+                        setPadding(0, dp(12), 0, dp(12))
+                    }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(14), 0, dp(14), 0)
+                    }
+                    val width = (screenWidth * 0.72f).toInt()
+                    val height = (resources.displayMetrics.heightPixels * 0.59f).toInt()
+                    tabs.indices.forEach { index ->
+                        val card = makeTabCard(index, width, height)
+                        val lp = card.layoutParams as LinearLayout.LayoutParams
+                        lp.marginStart = dp(9)
+                        lp.marginEnd = dp(9)
+                        card.layoutParams = lp
+                        row.addView(card)
+                    }
+                    scroll.addView(row)
+                    content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+                    scroll.post {
+                        val target = (currentTab * (width + dp(18)) -
+                            (screenWidth - width) / 2).coerceAtLeast(0)
+                        scroll.smoothScrollTo(target, 0)
+                    }
+                }
+            }
         }
+        listOf("Grid", "Card", "Stack").forEach { name ->
+            val button = TextView(this).apply {
+                text = name
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { renderTabs(name) }
+            }
+            buttons[name] = button
+            selector.addView(button, LinearLayout.LayoutParams(0, dp(40), 1f))
+        }
+        header.addView(selector)
+        screen.addView(header)
+        screen.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(8), dp(12), dp(12))
             setBackgroundColor(Color.rgb(20, 20, 21))
         }
-        fun bottomAction(symbol: String, description: String, action: () -> Unit, isPrimary: Boolean = false) {
+        fun bottomAction(symbol: String, description: String, action: () -> Unit, primary: Boolean = false) {
             val item = TextView(this).apply {
                 text = symbol
-                textSize = if (isPrimary) 36f else 29f
+                textSize = if (primary) 36f else 29f
                 gravity = Gravity.CENTER
-                setTextColor(if (isPrimary) Color.rgb(244, 220, 160) else Color.rgb(175, 175, 181))
+                setTextColor(if (primary) Color.rgb(244, 220, 160) else Color.rgb(175, 175, 181))
                 contentDescription = description
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
-                if (isPrimary) background = rounded(Color.rgb(126, 83, 29), 50)
+                if (primary) background = rounded(Color.rgb(126, 83, 29), 50)
             }
-            val width = if (isPrimary) dp(68) else dp(76)
-            bottom.addView(item, LinearLayout.LayoutParams(width, dp(62)))
+            bottom.addView(item, LinearLayout.LayoutParams(if (primary) dp(68) else dp(76), dp(62)))
         }
         bottomAction("◉", "Private tabs", {
             incognitoMode = !incognitoMode
@@ -137,6 +236,7 @@ method = r'''    // AZKTEK_RECENT_TABS_CAROUSEL
         bottomAction("＋", "New tab", { newTab() }, true)
         bottomAction("↶", "Return to browser", { selectTab(currentTab) })
         screen.addView(bottom)
+        renderTabs(selectedLayout)
         setContentView(screen)
         applySystemBarInsets(screen)
     }
@@ -144,4 +244,4 @@ method = r'''    // AZKTEK_RECENT_TABS_CAROUSEL
 '''
 s = s[:start] + method + s[end:]
 main.write_text(s, encoding='utf-8')
-print('Installed AZKTEK swipeable recent-tabs preview carousel.')
+print('Installed switchable Grid, Card and Stack Recent Tabs layouts.')
