@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-main = root / 'app/src/main/java/com/aztek/browser/MainActivity.kt'
+main = root / 'app/src/main/java/com/azktek/browser/MainActivity.kt'
 if not main.exists():
     raise SystemExit(f'MainActivity not found: {main}')
 s = main.read_text(encoding='utf-8')
