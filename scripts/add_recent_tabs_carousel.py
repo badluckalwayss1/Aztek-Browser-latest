@@ -29,7 +29,7 @@ method = r'''    // AZKTEK_RECENT_TABS_CAROUSEL
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             clipToPadding = false
-            fillViewport = false
+            isFillViewport = false
             setPadding(0, dp(12), 0, dp(12))
         }
         val cards = LinearLayout(this).apply {
