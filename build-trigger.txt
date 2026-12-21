@@ -1,1 +1,2 @@
 Trigger Android APK build via GitHub Actions.
+Build request: matte black menu and pages; matched animated rainbow popup search bar; resized voice icon.
