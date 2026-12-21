@@ -111,9 +111,14 @@ if oldparams in m:
 elif 'LinearLayout.LayoutParams(dp(286), dp(278))' not in m:
     raise SystemExit("Missing List card layout block")
 
-oldscroll='''        scroll.addView(list)
-        tabScreen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))'''
-newscroll='''        if (carouselMode) {
+# Turn the existing vertical list container into a horizontal carousel row.
+container_anchor = "        val visibleTabs = tabs.mapIndexed"
+if container_anchor not in m:
+    raise SystemExit("Missing visible-tabs container anchor")
+m = m.replace(container_anchor,
+    "        if (carouselMode) (list as? LinearLayout)?.orientation = LinearLayout.HORIZONTAL\n" + container_anchor, 1)
+oldscroll = "        scroll.addView(list)"
+newscroll = """        if (carouselMode) {
             val horizontalCarousel = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER
@@ -124,12 +129,10 @@ newscroll='''        if (carouselMode) {
             scroll.addView(horizontalCarousel, ViewGroup.LayoutParams(-1, -2))
         } else {
             scroll.addView(list)
-        }
-        tabScreen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))'''
-if oldscroll in m:
-    m=m.replace(oldscroll,newscroll,1)
-elif 'val horizontalCarousel = HorizontalScrollView(this)' not in m:
-    raise SystemExit("Missing recent-tabs scroll insertion point")
+        }"""
+if oldscroll not in m:
+    raise SystemExit("Missing scroll.addView(list) anchor")
+m = m.replace(oldscroll, newscroll, 1)
 mp.write_text(m,encoding="utf-8")
 
 t=t.replace('"list" -> "List view"','"carousel", "list" -> "Carousel view"')
