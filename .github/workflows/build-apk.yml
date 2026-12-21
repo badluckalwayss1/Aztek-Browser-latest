@@ -13,9 +13,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f AZTEK-Browser-colorful-recent-tabs-source-2.zip
+          test -f AZTEK-Browser-carousel-recent-tabs-source.zip
           mkdir -p /tmp/azktek-bundle
-          unzip -q AZTEK-Browser-colorful-recent-tabs-source-2.zip -d /tmp/azktek-bundle
+          unzip -q AZTEK-Browser-carousel-recent-tabs-source.zip -d /tmp/azktek-bundle
           BUNDLE_ROOT="$(find /tmp/azktek-bundle -mindepth 1 -maxdepth 1 -type d -print -quit)"
           test -n "$BUNDLE_ROOT"
           test -f "$BUNDLE_ROOT/AZKTEK-Browser-animated-toolbar.zip"
@@ -25,7 +25,7 @@ jobs:
           test -f /tmp/azktek-project/app/build.gradle.kts
           cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
           cp -a "$BUNDLE_ROOT/scripts/." "$GITHUB_WORKSPACE/scripts/"
-          echo "Selected source bundle: AZTEK-Browser-colorful-recent-tabs-source-2.zip"
+          echo "Selected source bundle: AZTEK-Browser-carousel-recent-tabs-source.zip"
           echo "Selected Android project: AZKTEK-Browser-animated-toolbar.zip"
           find app/src -type f | sort | head -100
       - name: Remove home top header
@@ -68,7 +68,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AZKTEK-Browser-colorful-recent-tabs-debug-apk
+          name: AZKTEK-Browser-carousel-recent-tabs-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
