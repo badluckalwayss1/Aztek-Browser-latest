@@ -31,6 +31,17 @@ method, count = gradient.subn(
 if count != 1:
     raise SystemExit("Could not find the Recent Tabs screen's root gradient drawable")
 
+# The source has nested Color.rgb(...) calls inside intArrayOf(...). The
+# broad match above can leave the GradientDrawable closing parenthesis duplicated.
+method, fixed = re.subn(
+    r"(Color\\.rgb\\(166,\\s*126,\\s*224\\))\\n\\s*\\)\\n(\\s*\\))",
+    r"\\1)\\n\\2",
+    method,
+    count=1
+)
+if fixed != 1:
+    raise SystemExit("Could not normalize the Recent Tabs gradient closing parentheses")
+
 # If the bottom bar uses the known opaque dark fill, make it transparent so the
 # lavender gradient remains visible behind the bottom controls. Do not fail if
 # this particular source revision styles the bar differently.
