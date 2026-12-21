@@ -9,44 +9,19 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Extract updated Android project
+      - name: Extract the actual Android project source
         shell: bash
         run: |
           set -euo pipefail
-          test -f AZKTEK-Browser-animated-toolbar.zip
+          test -f AZKTEK-Browser-dddddd.zip
           mkdir -p /tmp/azktek-project
-          unzip -q AZKTEK-Browser-animated-toolbar.zip -d /tmp/azktek-project
-          test -f /tmp/azktek-project/settings.gradle.kts
-          test -f /tmp/azktek-project/app/build.gradle.kts
-          cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
-      - name: Remove home top header
-        run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
-      - name: Install golden Yandex microphone
-        run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
-      - name: Add Incognito and translation menu; resize microphone
-        run: python3 scripts/add_incognito_translation_and_resize_mic.py "$GITHUB_WORKSPACE"
-      - name: Replace rectangular selectors with rounded soft-gold ripple
-        run: python3 scripts/fix_rounded_pressed_state.py "$GITHUB_WORKSPACE"
-      - name: Apply Kotlin animation compile fixes
-        run: python3 scripts/fix_animation_compile.py "$GITHUB_WORKSPACE"
-      - name: Add webpage reload button and pull-to-refresh
-        run: python3 scripts/add_webpage_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add centered Chrome-style page loading indicator
-        run: python3 scripts/add_center_page_loader.py "$GITHUB_WORKSPACE"
-      - name: Upgrade to animated designed refresh indicator
-        run: python3 scripts/add_animated_refresh_glyph.py "$GITHUB_WORKSPACE"
-      - name: Apply glowing gradient refresh arrow
-        run: python3 scripts/add_neon_gradient_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add first-install animated welcome and terms page
-        run: python3 scripts/add_first_install_onboarding.py "$GITHUB_WORKSPACE"
-      - name: Add fully animated glass-bubble welcome background
-        run: python3 scripts/add_animated_bubble_welcome.py "$GITHUB_WORKSPACE"
-      - name: Add narrow animated rainbow search border
-        run: python3 scripts/add_animated_search_bar_glow.py "$GITHUB_WORKSPACE"
-      - name: Add live photo news feed below home shortcuts
-        run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
-      - name: Add swipeable Recent Tabs carousel
-        run: python3 scripts/add_recent_tabs_carousel.py "$GITHUB_WORKSPACE"
+          unzip -q AZKTEK-Browser-dddddd.zip -d /tmp/azktek-project
+          PROJECT_DIR="$(find /tmp/azktek-project -mindepth 1 -maxdepth 2 -name settings.gradle.kts -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT_DIR"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
+          cp -a "$PROJECT_DIR/." "$GITHUB_WORKSPACE/"
+      - name: Apply requested Recent Tabs changes
+        run: python3 scripts/fix_recent_tabs_plus_and_matte_headers.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -61,7 +36,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AZKTEK-Browser-LATEST-SOURCE-debug-apk
+          name: AZTEK-Browser-recent-tabs-updated-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
