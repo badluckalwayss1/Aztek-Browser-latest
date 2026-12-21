@@ -1,34 +1,39 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
+
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-p = root / "app/src/main/java/com/azktek/browser/MainActivity.kt"
-s = p.read_text(encoding="utf-8")
+path = root / "app/src/main/java/com/azktek/browser/MainActivity.kt"
+s = path.read_text(encoding="utf-8")
+
 if "AZTEK_POPUP_HOME_SEARCH_STYLE" in s:
-    print("Popup style already applied")
+    print("Popup search bar already matches the home style.")
     raise SystemExit(0)
+
 old_bg = """            background = GradientDrawable().apply {
                 setColor(Color.rgb(48, 48, 50))
                 cornerRadius = dp(32).toFloat()
                 setStroke(dp(1), Color.rgb(78, 78, 82))
             }"""
-new_bg = """            // AZTEK_POPUP_HOME_SEARCH_STYLE: rounded light home-style search field.
+new_bg = """            // AZTEK_POPUP_HOME_SEARCH_STYLE: match the home bar's rounded white field.
             background = GradientDrawable().apply {
                 setColor(Color.WHITE)
                 cornerRadius = dp(40).toFloat()
-                setStroke(dp(1), Color.rgb(205, 205, 210))
             }"""
-if old_bg not in s: raise SystemExit("Popup search field background anchor missing")
+if old_bg not in s:
+    raise SystemExit("Could not locate popup search-bar background.")
 s = s.replace(old_bg, new_bg, 1)
-s = s.replace('setHintTextColor(Color.rgb(155, 155, 160))\n            setTextColor(Color.WHITE); textSize = 16f',
-              'setHintTextColor(Color.rgb(125, 125, 130))\n            setTextColor(Color.BLACK); textSize = 16f', 1)
-s = s.replace('inputRow.addView(field, LinearLayout.LayoutParams(0, dp(54), 1f))',
-              'inputRow.addView(field, LinearLayout.LayoutParams(0, dp(58), 1f))', 1)
-old_mic = """        inputRow.addView(TextView(this).apply {
+
+s = s.replace(
+    'setHintTextColor(Color.rgb(155, 155, 160))\n            setTextColor(Color.WHITE); textSize = 16f',
+    'setHintTextColor(Color.rgb(145, 145, 150))\n            setTextColor(Color.BLACK); textSize = 15f', 1
+)
+
+old_voice = """        inputRow.addView(TextView(this).apply {
             text = "🎙"; textSize = 22f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); setOnClickListener { voiceSearch() }
         }, LinearLayout.LayoutParams(dp(48), dp(54)))"""
-new_mic = """        // Reuse the same custom golden Yandex microphone drawing as the home bar.
+new_voice = """        // Same custom golden Yandex microphone used by the home search bar.
         val popupYandexVoiceIcon = object : View(this) {
             private val micPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(198, 145, 25)
@@ -47,8 +52,16 @@ new_mic = """        // Reuse the same custom golden Yandex microphone drawing a
                 val cy = height / 2f
                 val unit = dp(1).toFloat()
                 canvas.drawCircle(cx, cy, 17f * unit, haloPaint)
-                canvas.drawRoundRect(cx - 5f * unit, cy - 12f * unit, cx + 5f * unit, cy + 5f * unit, 5f * unit, 5f * unit, micPaint)
-                canvas.drawArc(cx - 10f * unit, cy - 8f * unit, cx + 10f * unit, cy + 12f * unit, 0f, 180f, false, micPaint)
+                canvas.drawRoundRect(
+                    cx - 5f * unit, cy - 12f * unit,
+                    cx + 5f * unit, cy + 5f * unit,
+                    5f * unit, 5f * unit, micPaint
+                )
+                canvas.drawArc(
+                    cx - 10f * unit, cy - 8f * unit,
+                    cx + 10f * unit, cy + 12f * unit,
+                    0f, 180f, false, micPaint
+                )
                 canvas.drawLine(cx, cy + 12f * unit, cx, cy + 17f * unit, micPaint)
                 canvas.drawLine(cx - 6f * unit, cy + 17f * unit, cx + 6f * unit, cy + 17f * unit, micPaint)
             }
@@ -59,7 +72,16 @@ new_mic = """        // Reuse the same custom golden Yandex microphone drawing a
             setOnClickListener { animateTap(this); voiceSearch() }
         }
         inputRow.addView(popupYandexVoiceIcon, LinearLayout.LayoutParams(dp(48), dp(58)))"""
-if old_mic not in s: raise SystemExit("Popup microphone anchor missing")
-s = s.replace(old_mic, new_mic, 1)
-p.write_text(s, encoding="utf-8")
-print("Applied home-style popup bar and matching golden microphone.")
+if old_voice not in s:
+    raise SystemExit("Could not locate popup microphone.")
+s = s.replace(old_voice, new_voice, 1)
+s = s.replace(
+    'inputRow.addView(field, LinearLayout.LayoutParams(0, dp(54), 1f))',
+    'inputRow.addView(field, LinearLayout.LayoutParams(0, dp(58), 1f))', 1
+)
+s = s.replace(
+    '}, LinearLayout.LayoutParams(dp(48), dp(54)))\n        val field = EditText(this).apply {',
+    '}, LinearLayout.LayoutParams(dp(42), dp(58)))\n        val field = EditText(this).apply {', 1
+)
+path.write_text(s, encoding="utf-8")
+print("Popup search bar and voice icon updated.")
