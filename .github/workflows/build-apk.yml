@@ -18,12 +18,12 @@ jobs:
           unzip -q AZKTEK-Browser-fixed-project-corrected.zip -d /tmp/azktek-source
           echo "Uploaded archive contents:"
           find /tmp/azktek-source -maxdepth 4 -type f | head -100
-          APP_GRADLE="$(find /tmp/azktek-source -type f \\( -path '*/app/build.gradle.kts' -o -path '*/app/build.gradle' \\) -print -quit)"
+          APP_GRADLE="$(find /tmp/azktek-source -type f \( -path '*/app/build.gradle.kts' -o -path '*/app/build.gradle' \) -print -quit)"
           test -n "$APP_GRADLE"
           PROJECT_ROOT="$(dirname "$(dirname "$APP_GRADLE")")"
           cp -a "$PROJECT_ROOT/." "$GITHUB_WORKSPACE/"
           if [ ! -f settings.gradle.kts ] && [ ! -f settings.gradle ]; then
-            printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\\nrootProject.name = 'AZKTEK-Browser'\\ninclude(':app')\\n" > settings.gradle.kts
+            printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name = 'AZKTEK-Browser'\ninclude(':app')\n" > settings.gradle.kts
           fi
           echo "Selected project root: $PROJECT_ROOT"
           ls -la
