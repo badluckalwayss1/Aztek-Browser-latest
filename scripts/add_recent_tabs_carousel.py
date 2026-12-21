@@ -190,7 +190,7 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(dp(14), 0, dp(14), 0)
                     }
-                    val width = (screenWidth * 0.72f).toInt()
+                    val width = (screenWidth * 0.84f).toInt()
                     val height = (resources.displayMetrics.heightPixels * 0.59f).toInt()
                     tabs.indices.forEach { index ->
                         val card = makeTabCard(index, width, height)
