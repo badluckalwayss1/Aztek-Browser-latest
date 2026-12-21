@@ -12,18 +12,21 @@ jobs:
       - name: Extract the uploaded corrected source project
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           test -f AZKTEK-Browser-fixed-project-corrected.zip
           mkdir -p /tmp/azktek-source
           unzip -q AZKTEK-Browser-fixed-project-corrected.zip -d /tmp/azktek-source
-          PROJECT_ROOT="$(find /tmp/azktek-source -type f -name settings.gradle.kts -printf '%h\\n' | head -n 1)"
-          if [ -z "$PROJECT_ROOT" ]; then
-            PROJECT_ROOT="$(find /tmp/azktek-source -type f -name settings.gradle -printf '%h\\n' | head -n 1)"
-          fi
-          test -n "$PROJECT_ROOT"
-          test -f "$PROJECT_ROOT/app/build.gradle.kts" -o -f "$PROJECT_ROOT/app/build.gradle"
+          echo "Uploaded archive contents:"
+          find /tmp/azktek-source -maxdepth 4 -type f | head -100
+          APP_GRADLE="$(find /tmp/azktek-source -type f \\( -path '*/app/build.gradle.kts' -o -path '*/app/build.gradle' \\) -print -quit)"
+          test -n "$APP_GRADLE"
+          PROJECT_ROOT="$(dirname "$(dirname "$APP_GRADLE")")"
           cp -a "$PROJECT_ROOT/." "$GITHUB_WORKSPACE/"
-          echo "Building uploaded source from: $PROJECT_ROOT"
+          if [ ! -f settings.gradle.kts ] && [ ! -f settings.gradle ]; then
+            printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\\nrootProject.name = 'AZKTEK-Browser'\\ninclude(':app')\\n" > settings.gradle.kts
+          fi
+          echo "Selected project root: $PROJECT_ROOT"
+          ls -la
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
