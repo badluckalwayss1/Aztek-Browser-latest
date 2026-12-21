@@ -20,7 +20,7 @@ method = source[start:end]
 gradient = re.compile(
     r"(background\s*=\s*GradientDrawable\(\s*"
     r"GradientDrawable\.Orientation\.[A-Z_]+\s*,\s*intArrayOf\()"
-    r"[\s\S]*?(\)\s*\)\s*\))",
+    r"[\s\S]*?(\)\s*\))",
     re.MULTILINE
 )
 method, count = gradient.subn(
