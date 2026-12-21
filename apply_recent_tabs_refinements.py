@@ -27,19 +27,23 @@ s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
 if count != 1:
     raise SystemExit("Could not safely locate newTab(); no changes written")
 
-# Give each Recent Tabs card header a distinct muted matte finish.
-old = "setBackgroundColor(Color.rgb(31, 31, 33))"
-new = """setBackgroundColor(when (index % 5) {
-                    0 -> Color.rgb(43, 44, 47)   // matte graphite
-                    1 -> Color.rgb(48, 43, 39)   // muted bronze
-                    2 -> Color.rgb(39, 46, 48)   // slate teal
-                    3 -> Color.rgb(48, 40, 43)   // muted plum
-                    else -> Color.rgb(43, 46, 39) // dark olive
-                })"""
-if old in s:
-    s = s.replace(old, new, 1)
-elif "0 -> Color.rgb(43, 44, 47)" not in s:
-    raise SystemExit("Recent Tabs title-bar color anchor not found")
+# Apply the exact five-color palette supplied for Recent Tabs title bars.
+palette = """when (index % 5) {
+                            0 -> Color.rgb(255, 166, 158) // #FFA69E coral
+                            1 -> Color.rgb(250, 243, 221) // #FAF3DD cream
+                            2 -> Color.rgb(184, 242, 230) // #B8F2E6 mint
+                            3 -> Color.rgb(174, 217, 224) // #AED9E0 pale blue
+                            else -> Color.rgb(94, 100, 114) // #5E6472 slate
+                        }"""
+pattern = r"when \\(index % 5\\) \\{.*?\\n                        \\}"
+s, palette_count = re.subn(pattern, palette, s, count=1, flags=re.S)
+if palette_count != 1:
+    raise SystemExit("Could not locate Recent Tabs title-bar palette block")
+s = s.replace(
+    "setTextColor(Color.rgb(230, 230, 234))",
+    "setTextColor(if (index % 5 == 4) Color.WHITE else Color.rgb(55, 57, 63))",
+    1
+)
 
 # Reduce the drawn microphone and its visual footprint while preserving touch access.
 s = s.replace("canvas.scale(0.78f, 0.78f, cx, cy)",
