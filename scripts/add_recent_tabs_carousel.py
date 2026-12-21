@@ -70,7 +70,18 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(11), 0, dp(6), 0)
-                setBackgroundColor(Color.rgb(31, 31, 33))
+                setBackground(
+                    rounded(
+                        when (index % 5) {
+                            0 -> Color.rgb(43, 44, 47)   // matte graphite
+                            1 -> Color.rgb(58, 46, 35)   // muted bronze
+                            2 -> Color.rgb(37, 49, 52)   // slate teal
+                            3 -> Color.rgb(52, 40, 47)   // muted plum
+                            else -> Color.rgb(44, 49, 38) // dark olive
+                        },
+                        14
+                    )
+                )
             }
             titleBar.addView(TextView(this).apply {
                 text = host
