@@ -56,6 +56,27 @@ jobs:
         run: python3 scripts/update_search_overlay.py "$GITHUB_WORKSPACE"
       - name: Reduce search popup microphone size
         run: python3 scripts/resize_search_popup_mic.py "$GITHUB_WORKSPACE"
+      - name: Match home microphone visible size to plus icon
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/azktek/browser/MainActivity.kt")
+          s = p.read_text(encoding="utf-8")
+          marker = "                val unit = dp(1).toFloat()"
+          draw = "                canvas.drawCircle(cx, cy, 17f * unit, haloPaint)"
+          scale = "                canvas.scale(0.38f, 0.38f, cx, cy)"
+          if scale not in s:
+              if s.count(marker) != 1 or s.count(draw) != 1:
+                  raise SystemExit("Could not safely locate the home microphone drawing")
+              s = s.replace(marker, marker + "\n                canvas.save()\n" + scale, 1)
+              end = "                canvas.drawLine(cx - 6f * unit, cy + 17f * unit, cx + 6f * unit, cy + 17f * unit, micPaint)"
+              if s.count(end) != 1:
+                  raise SystemExit("Could not safely locate the end of the microphone drawing")
+              s = s.replace(end, end + "\n                canvas.restore()", 1)
+          p.write_text(s, encoding="utf-8")
+          print("Home microphone scaled to 0.38 of its previous visible size; tap area unchanged.")
+          PY
       - name: Add live photo news feed below home shortcuts
         run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
