@@ -31,7 +31,7 @@ new = '''        val yandexVoiceIcon = object : View(this) {
                 val cy = height / 2f
                 val unit = dp(1).toFloat()
                 canvas.save()
-                canvas.scale(0.78f, 0.78f, cx, cy)
+                canvas.scale(0.38f, 0.38f, cx, cy) // Match plus icon visual size
                 canvas.drawCircle(cx, cy, 17f * unit, haloPaint)
                 canvas.drawRoundRect(
                     cx - 5f * unit, cy - 12f * unit,
