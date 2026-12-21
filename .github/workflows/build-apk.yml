@@ -71,6 +71,21 @@ jobs:
         run: python3 apply_recent_tabs_refinements.py "$GITHUB_WORKSPACE"
       - name: Apply matte slate to Settings, Downloads, History, Recent Tabs and popup surfaces
         run: python3 scripts/apply_matte_slate_popups.py "$GITHUB_WORKSPACE"
+      - name: Normalize generated Kotlin color expressions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('app/src/main/java/com/azktek/browser')
+          pattern = re.compile(r'setColor\(\s*Color\.rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)(?:\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))*\s*\)')
+          for name in ('MainActivity.kt', 'SettingsActivity.kt'):
+              path = root / name
+              source = path.read_text(encoding='utf-8')
+              fixed, count = pattern.subn(lambda m: f'setColor(Color.rgb({m.group(1)}, {m.group(2)}, {m.group(3)}))', source)
+              path.write_text(fixed, encoding='utf-8')
+              print(f'{name}: normalized {count} color expression(s)')
+          PY
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
