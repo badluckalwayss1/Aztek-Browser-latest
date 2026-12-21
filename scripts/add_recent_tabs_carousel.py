@@ -73,11 +73,11 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
                 setBackground(
                     rounded(
                         when (index % 5) {
-                            0 -> Color.rgb(43, 44, 47)   // matte graphite
-                            1 -> Color.rgb(58, 46, 35)   // muted bronze
-                            2 -> Color.rgb(37, 49, 52)   // slate teal
-                            3 -> Color.rgb(52, 40, 47)   // muted plum
-                            else -> Color.rgb(44, 49, 38) // dark olive
+                            0 -> Color.rgb(255, 166, 158) // #FFA69E coral
+                            1 -> Color.rgb(250, 243, 221) // #FAF3DD cream
+                            2 -> Color.rgb(184, 242, 230) // #B8F2E6 mint
+                            3 -> Color.rgb(174, 217, 224) // #AED9E0 pale blue
+                            else -> Color.rgb(94, 100, 114) // #5E6472 slate
                         },
                         14
                     )
