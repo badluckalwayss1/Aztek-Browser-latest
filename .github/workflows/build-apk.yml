@@ -56,6 +56,8 @@ jobs:
         run: python3 scripts/update_search_overlay.py "$GITHUB_WORKSPACE"
       - name: Reduce search popup microphone size
         run: python3 scripts/resize_search_popup_mic.py "$GITHUB_WORKSPACE"
+      - name: Match home search microphone size to plus icon
+        run: python3 scripts/resize_home_search_mic.py "$GITHUB_WORKSPACE"
       - name: Add live photo news feed below home shortcuts
         run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
