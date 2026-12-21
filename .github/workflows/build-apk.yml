@@ -3,67 +3,54 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Extract the current uploaded Android project
+
+      - name: Extract the exact source uploaded in this conversation
         shell: bash
         run: |
           set -euo pipefail
-          test -f AZKTEK-Browser-animated-toolbar.zip
-          mkdir -p /tmp/azktek-project
-          unzip -q AZKTEK-Browser-animated-toolbar.zip -d /tmp/azktek-project
-          test -f /tmp/azktek-project/settings.gradle.kts
-          test -f /tmp/azktek-project/app/build.gradle.kts
-          cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
-      - name: Replace List recent tabs with Carousel and preserve Grid and Stack
-        run: python3 scripts/fix_recent_tabs_plus_and_matte_headers.py "$GITHUB_WORKSPACE"
-      - name: Remove home top header
-        run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
-      - name: Install golden Yandex microphone on home bar
-        run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
-      - name: Add Incognito and translation menu; resize microphone
-        run: python3 scripts/add_incognito_translation_and_resize_mic.py "$GITHUB_WORKSPACE"
-      - name: Match popup search bar and microphone to home bar
-        run: python3 scripts/match_search_popup_to_home_bar.py "$GITHUB_WORKSPACE"
-      - name: Replace rectangular selectors with rounded soft-gold ripple
-        run: python3 scripts/fix_rounded_pressed_state.py "$GITHUB_WORKSPACE"
-      - name: Apply Kotlin animation compile fixes
-        run: python3 scripts/fix_animation_compile.py "$GITHUB_WORKSPACE"
-      - name: Add webpage reload button and pull-to-refresh
-        run: python3 scripts/add_webpage_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add centered Chrome-style page loading indicator
-        run: python3 scripts/add_center_page_loader.py "$GITHUB_WORKSPACE"
-      - name: Upgrade to animated designed refresh indicator
-        run: python3 scripts/add_animated_refresh_glyph.py "$GITHUB_WORKSPACE"
-      - name: Apply glowing gradient refresh arrow
-        run: python3 scripts/add_neon_gradient_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add first-install animated welcome and terms page
-        run: python3 scripts/add_first_install_onboarding.py "$GITHUB_WORKSPACE"
-      - name: Add fully animated glass-bubble welcome background
-        run: python3 scripts/add_animated_bubble_welcome.py "$GITHUB_WORKSPACE"
-      - name: Add narrow animated rainbow search border
-        run: python3 scripts/add_animated_search_bar_glow.py "$GITHUB_WORKSPACE"
-      - name: Add live photo news feed below home shortcuts
-        run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
+          OUTER="Aztek-Browser-latest-7b728bd0cb44d09c1b691666c867687430114dd2.zip"
+          test -f "$OUTER"
+          mkdir -p /tmp/azktek-outer /tmp/azktek-project
+          unzip -q "$OUTER" -d /tmp/azktek-outer
+          INNER="/tmp/azktek-outer/Aztek-Browser-latest-7b728bd0cb44d09c1b691666c867687430114dd2/AZKTEK-Browser-dddddd.zip"
+          test -f "$INNER"
+          unzip -q "$INNER" -d /tmp/azktek-project
+          PROJECT="/tmp/azktek-project/AZKTEK-Browser-d63b09a934ecb58c0510a0c264125c9cc664d3e8"
+          test -f "$PROJECT/settings.gradle.kts"
+          test -f "$PROJECT/app/build.gradle.kts"
+          cp -a "$PROJECT/." "$GITHUB_WORKSPACE/"
+
+      - name: Enable in-app downloads
+        run: python3 scripts/enable_in_app_downloads.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+
+      - name: Build debug APK from uploaded source
         run: gradle --no-daemon :app:assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AZTEK-Browser-popup-carousel-debug-apk
+          name: AZKTEK-Browser-uploaded-source-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
