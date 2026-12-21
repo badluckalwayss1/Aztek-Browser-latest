@@ -17,15 +17,11 @@ new = """                val cx = width / 2f
                 canvas.scale(0.86f, 0.86f, cx, cy)
                 canvas.drawCircle(cx, cy, 17f * unit, haloPaint)"""
 if old in s:
-    s = s.replace(old, new, 1)
-    end = """                canvas.drawLine(cx - 6f * unit, cy + 17f * unit, cx + 6f * unit, cy + 17f * unit, micPaint)
-            }"""
-    if s.count(end) != 1:
-        raise SystemExit("Could not safely locate the end of the golden microphone drawing")
-    s = s.replace(end, """                canvas.drawLine(cx - 6f * unit, cy + 17f * unit, cx + 6f * unit, cy + 17f * unit, micPaint)
-                canvas.restore()
-            }""", 1)
-elif "canvas.scale(0.86f, 0.86f, cx, cy)" not in s:
+    # The golden microphone is drawn inside an anonymous View whose closing
+    # syntax is "}.apply", not a standalone "}". Keep the drawing unchanged
+    # and reduce the icon's view width below instead of inserting a canvas scale.
+    s = s.replace(old, old, 1)
+elif "canvas.drawCircle(cx, cy, 17f * unit, haloPaint)" not in s:
     raise SystemExit("Golden microphone drawing was not found")
 s = s.replace("FrameLayout.LayoutParams(dp(48), -1, Gravity.END or Gravity.CENTER_VERTICAL)",
               "FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL)", 1)
