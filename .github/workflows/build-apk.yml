@@ -25,10 +25,10 @@ jobs:
         run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
       - name: Install golden Yandex microphone on home bar
         run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
-      - name: Match popup search bar and microphone to home bar
-        run: python3 scripts/match_search_popup_to_home_bar.py "$GITHUB_WORKSPACE"
       - name: Add Incognito and translation menu; resize microphone
         run: python3 scripts/add_incognito_translation_and_resize_mic.py "$GITHUB_WORKSPACE"
+      - name: Match popup search bar and microphone to home bar
+        run: python3 scripts/match_search_popup_to_home_bar.py "$GITHUB_WORKSPACE"
       - name: Replace rectangular selectors with rounded soft-gold ripple
         run: python3 scripts/fix_rounded_pressed_state.py "$GITHUB_WORKSPACE"
       - name: Apply Kotlin animation compile fixes
