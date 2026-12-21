@@ -63,7 +63,9 @@ jobs:
         run: python3 scripts/apply_matte_menu_and_popup_rainbow.py "$GITHUB_WORKSPACE"
       - name: Add live photo news feed below home shortcuts
         run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
-      - name: Install screenshot-matched Recent Tabs Grid, Card and Stack layouts
+      - name: Add Recent Tabs layout choices to Settings and make plus open Home
+        run: python3 scripts/fix_recent_tabs_plus_and_matte_headers.py "$GITHUB_WORKSPACE"
+      - name: Install screenshot-matched Recent Tabs Grid, Carousel and Stack layouts
         run: python3 scripts/add_recent_tabs_carousel.py "$GITHUB_WORKSPACE"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
