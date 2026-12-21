@@ -9,6 +9,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Load latest uploaded source ZIP scripts and project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/azktek-latest-source
+          unzip -q AZKTEK-Browser-matte-menu-rainbow-search-source.zip -d /tmp/azktek-latest-source
+          test -f /tmp/azktek-latest-source/AZKTEK-Browser-animated-toolbar.zip
+          cp -a /tmp/azktek-latest-source/scripts/. "$GITHUB_WORKSPACE/scripts/"
+          cp -a /tmp/azktek-latest-source/overrides/. "$GITHUB_WORKSPACE/overrides/" 2>/dev/null || true
+          cp /tmp/azktek-latest-source/AZKTEK-Browser-animated-toolbar.zip "$GITHUB_WORKSPACE/AZKTEK-Browser-animated-toolbar.zip"
       - name: Extract updated Android project
         shell: bash
         run: |
@@ -44,6 +54,8 @@ jobs:
         run: python3 scripts/add_animated_bubble_welcome.py "$GITHUB_WORKSPACE"
       - name: Add narrow animated rainbow search border
         run: python3 scripts/add_animated_search_bar_glow.py "$GITHUB_WORKSPACE"
+      - name: Apply matte-black menus and matching popup rainbow search bar
+        run: python3 scripts/apply_matte_menu_and_popup_rainbow.py "$GITHUB_WORKSPACE"
       - name: Add live photo news feed below home shortcuts
         run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
       - name: Install screenshot-matched Recent Tabs Grid, Card and Stack layouts
