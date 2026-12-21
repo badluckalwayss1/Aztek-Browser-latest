@@ -35,7 +35,7 @@ palette = """when (index % 5) {
                             3 -> Color.rgb(174, 217, 224) // #AED9E0 pale blue
                             else -> Color.rgb(94, 100, 114) // #5E6472 slate
                         }"""
-pattern = r"when \\(index % 5\\) \\{.*?\\n                        \\}"
+pattern = r"when \(index % 5\) \{.*?\n                        \}"
 s, palette_count = re.subn(pattern, palette, s, count=1, flags=re.S)
 if palette_count != 1:
     raise SystemExit("Could not locate Recent Tabs title-bar palette block")
