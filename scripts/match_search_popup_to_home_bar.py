@@ -51,6 +51,8 @@ new_voice = """        // Same custom golden Yandex microphone used by the home 
                 val cx = width / 2f
                 val cy = height / 2f
                 val unit = dp(1).toFloat()
+                canvas.save()
+                canvas.scale(0.78f, 0.78f, cx, cy)
                 canvas.drawCircle(cx, cy, 17f * unit, haloPaint)
                 canvas.drawRoundRect(
                     cx - 5f * unit, cy - 12f * unit,
@@ -64,6 +66,7 @@ new_voice = """        // Same custom golden Yandex microphone used by the home 
                 )
                 canvas.drawLine(cx, cy + 12f * unit, cx, cy + 17f * unit, micPaint)
                 canvas.drawLine(cx - 6f * unit, cy + 17f * unit, cx + 6f * unit, cy + 17f * unit, micPaint)
+                canvas.restore()
             }
         }.apply {
             contentDescription = "Yandex-style voice search"
@@ -71,7 +74,7 @@ new_voice = """        // Same custom golden Yandex microphone used by the home 
             isFocusable = true
             setOnClickListener { animateTap(this); voiceSearch() }
         }
-        inputRow.addView(popupYandexVoiceIcon, LinearLayout.LayoutParams(dp(48), dp(58)))"""
+        inputRow.addView(popupYandexVoiceIcon, LinearLayout.LayoutParams(dp(36), dp(58)))"""
 if old_voice not in s:
     raise SystemExit("Could not locate popup microphone.")
 s = s.replace(old_voice, new_voice, 1)
