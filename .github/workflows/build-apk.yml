@@ -9,83 +9,21 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Load latest uploaded source ZIP scripts and project archive
+      - name: Extract the uploaded corrected source project
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/azktek-latest-source
-          unzip -q AZKTEK-Browser-matte-menu-rainbow-search-source.zip -d /tmp/azktek-latest-source
-          SOURCE_ARCHIVE="$(find /tmp/azktek-latest-source -type f -name 'AZKTEK-Browser-animated-toolbar.zip' -print -quit)"
-          test -n "$SOURCE_ARCHIVE"
-          SOURCE_ROOT="$(dirname "$SOURCE_ARCHIVE")"
-          cp -a "$SOURCE_ROOT/scripts/." "$GITHUB_WORKSPACE/scripts/"
-          if [ -d "$SOURCE_ROOT/overrides" ]; then
-            mkdir -p "$GITHUB_WORKSPACE/overrides"
-            cp -a "$SOURCE_ROOT/overrides/." "$GITHUB_WORKSPACE/overrides/"
+          test -f AZKTEK-Browser-fixed-project-corrected.zip
+          mkdir -p /tmp/azktek-source
+          unzip -q AZKTEK-Browser-fixed-project-corrected.zip -d /tmp/azktek-source
+          PROJECT_ROOT="$(find /tmp/azktek-source -type f -name settings.gradle.kts -printf '%h\\n' | head -n 1)"
+          if [ -z "$PROJECT_ROOT" ]; then
+            PROJECT_ROOT="$(find /tmp/azktek-source -type f -name settings.gradle -printf '%h\\n' | head -n 1)"
           fi
-          cp "$SOURCE_ARCHIVE" "$GITHUB_WORKSPACE/AZKTEK-Browser-animated-toolbar.zip"
-      - name: Extract updated Android project
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/azktek-project
-          unzip -q AZKTEK-Browser-animated-toolbar.zip -d /tmp/azktek-project
-          test -f /tmp/azktek-project/settings.gradle.kts
-          test -f /tmp/azktek-project/app/build.gradle.kts
-          cp -a /tmp/azktek-project/. "$GITHUB_WORKSPACE/"
-      - name: Remove home top header
-        run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
-      - name: Install golden Yandex microphone
-        run: python3 scripts/add_yandex_golden_voice.py "$GITHUB_WORKSPACE"
-      - name: Match search popup bar and voice icon to home screen
-        run: python3 scripts/match_search_popup_to_home_bar.py "$GITHUB_WORKSPACE"
-      - name: Add Incognito and translation menu; resize microphone
-        run: python3 scripts/add_incognito_translation_and_resize_mic.py "$GITHUB_WORKSPACE"
-      - name: Replace rectangular selectors with rounded soft-gold ripple
-        run: python3 scripts/fix_rounded_pressed_state.py "$GITHUB_WORKSPACE"
-      - name: Apply Kotlin animation compile fixes
-        run: python3 scripts/fix_animation_compile.py "$GITHUB_WORKSPACE"
-      - name: Add webpage reload button and pull-to-refresh
-        run: python3 scripts/add_webpage_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add centered Chrome-style page loading indicator
-        run: python3 scripts/add_center_page_loader.py "$GITHUB_WORKSPACE"
-      - name: Upgrade to animated designed refresh indicator
-        run: python3 scripts/add_animated_refresh_glyph.py "$GITHUB_WORKSPACE"
-      - name: Apply glowing gradient refresh arrow
-        run: python3 scripts/add_neon_gradient_refresh.py "$GITHUB_WORKSPACE"
-      - name: Add first-install animated welcome and terms page
-        run: python3 scripts/add_first_install_onboarding.py "$GITHUB_WORKSPACE"
-      - name: Add fully animated glass-bubble welcome background
-        run: python3 scripts/add_animated_bubble_welcome.py "$GITHUB_WORKSPACE"
-      - name: Add narrow animated rainbow search border
-        run: python3 scripts/add_animated_search_bar_glow.py "$GITHUB_WORKSPACE"
-      - name: Apply matte-black menus and matching popup rainbow search bar
-        run: python3 scripts/apply_matte_menu_and_popup_rainbow.py "$GITHUB_WORKSPACE"
-      - name: Add live photo news feed below home shortcuts
-        run: python3 scripts/add_home_news_feed.py "$GITHUB_WORKSPACE"
-      - name: Add Recent Tabs layout choices to Settings and make plus open Home
-        run: python3 scripts/fix_recent_tabs_plus_and_matte_headers.py "$GITHUB_WORKSPACE"
-      - name: Install screenshot-matched Recent Tabs Grid, Carousel and Stack layouts
-        run: python3 scripts/add_recent_tabs_carousel.py "$GITHUB_WORKSPACE"
-      - name: Apply immediate Home, matte Recent Tabs headers and responsive mic sizing
-        run: python3 apply_recent_tabs_refinements.py "$GITHUB_WORKSPACE"
-      - name: Apply matte slate to Settings, Downloads, History, Recent Tabs and popup surfaces
-        run: python3 scripts/apply_matte_slate_popups.py "$GITHUB_WORKSPACE"
-      - name: Normalize generated Kotlin color expressions
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path('app/src/main/java/com/azktek/browser')
-          pattern = re.compile(r'setColor\(\s*Color\.rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)(?:\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))*\s*\)')
-          for name in ('MainActivity.kt', 'SettingsActivity.kt'):
-              path = root / name
-              source = path.read_text(encoding='utf-8')
-              fixed, count = pattern.subn(lambda m: f'setColor(Color.rgb({m.group(1)}, {m.group(2)}, {m.group(3)}))', source)
-              path.write_text(fixed, encoding='utf-8')
-              print(f'{name}: normalized {count} color expression(s)')
-          PY
+          test -n "$PROJECT_ROOT"
+          test -f "$PROJECT_ROOT/app/build.gradle.kts" -o -f "$PROJECT_ROOT/app/build.gradle"
+          cp -a "$PROJECT_ROOT/." "$GITHUB_WORKSPACE/"
+          echo "Building uploaded source from: $PROJECT_ROOT"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -100,15 +38,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AZKTEK-Browser-private-translation-debug-apk
+          name: AZKTEK-Browser-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-
-# Rebuild after welcome-screen Kotlin LayoutParams correction.
-
-# Keep home rendering responsive during native news loading.
-
-# Search bar neon build enabled.
-
-# Recent Tabs screenshot implementation build trigger.
