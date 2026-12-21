@@ -10,29 +10,36 @@ if len(matches) != 1:
     raise SystemExit(f"Expected one MainActivity.kt, found {len(matches)}")
 path = matches[0]
 source = path.read_text(encoding="utf-8")
-
 start = source.find("    private fun showTabs() {")
 end = source.find("    private fun showWorkspacePicker() {", start)
 if start < 0 or end < 0:
-    raise SystemExit("Could not locate Recent Tabs screen method; refusing to patch")
+    raise SystemExit("Could not locate Recent Tabs screen method")
 method = source[start:end]
 
-# Change only the screen's own background gradient, not webpage colors or tab previews.
-pattern = re.compile(
-    r"intArrayOf\(\s*Color\.rgb\(18,\s*19,\s*20\),\s*"
-    r"Color\.rgb\(27,\s*27,\s*29\),\s*Color\.rgb\(12,\s*13,\s*14\)\s*\)"
+# Replace the colors in the root screen's GradientDrawable, whatever its current palette.
+gradient = re.compile(
+    r"(background\s*=\s*GradientDrawable\(\s*"
+    r"GradientDrawable\.Orientation\.[A-Z_]+\s*,\s*intArrayOf\()"
+    r"[\s\S]*?(\)\s*\))",
+    re.MULTILINE
 )
-replacement = "intArrayOf(Color.rgb(246, 240, 255), Color.rgb(218, 196, 250), Color.rgb(166, 126, 224))"
-method, count = pattern.subn(replacement, method, count=1)
+method, count = gradient.subn(
+    r"\g<1>Color.rgb(246, 240, 255), Color.rgb(218, 196, 250), Color.rgb(166, 126, 224)\g<2>",
+    method,
+    count=1
+)
 if count != 1:
-    raise SystemExit("Expected original #184 Recent Tabs background gradient was not found")
+    raise SystemExit("Could not find the Recent Tabs screen's root gradient drawable")
 
-# Keep the bottom action bar transparent so the gradient continues behind it.
-bottom_pattern = re.compile(r"setBackgroundColor\(Color\.rgb\(20,\s*20,\s*21\)\)")
-method, bottom_count = bottom_pattern.subn("setBackgroundColor(Color.TRANSPARENT)", method, count=1)
-if bottom_count != 1:
-    raise SystemExit("Expected Recent Tabs bottom bar background was not found")
-
+# If the bottom bar uses the known opaque dark fill, make it transparent so the
+# lavender gradient remains visible behind the bottom controls. Do not fail if
+# this particular source revision styles the bar differently.
+method = re.sub(
+    r"setBackgroundColor\(Color\.rgb\(20,\s*20,\s*21\)\)",
+    "setBackgroundColor(Color.TRANSPARENT)",
+    method,
+    count=1
+)
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
 print("Applied lavender-purple gradient to Recent Tabs background only.")
