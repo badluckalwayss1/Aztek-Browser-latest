@@ -86,37 +86,79 @@ jobs:
               path.write_text(fixed, encoding='utf-8')
               print(f'{name}: normalized {count} color expression(s)')
           PY
-      - name: Apply full-page slate theme to browser UI
+      - name: Apply slate to app settings and native menus only (preserve home wallpaper)
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          root = Path('app/src/main/java/com/azktek/browser')
-          palette = {
-              (12,12,13):(94,100,114), (17,18,20):(94,100,114),
-              (18,19,20):(94,100,114), (20,20,21):(94,100,114),
-              (25,25,27):(72,78,92), (27,27,29):(72,78,92),
-              (28,29,32):(72,78,92), (29,30,33):(72,78,92),
-              (33,33,35):(72,78,92), (35,35,38):(80,87,101),
-              (36,36,40):(80,87,101), (39,40,44):(80,87,101),
-              (47,47,52):(80,87,101), (48,50,54):(80,87,101),
-              (55,55,58):(80,87,101),
-          }
-          pattern = re.compile(r'Color\\.rgb\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)')
-          for filename in ('MainActivity.kt', 'SettingsActivity.kt'):
-              path = root / filename
-              if not path.exists(): continue
-              source = path.read_text(encoding='utf-8')
-              def replace(m):
-                  rgb = tuple(map(int, m.groups()))
-                  if rgb not in palette: return m.group(0)
-                  return 'Color.rgb(' + ', '.join(map(str, palette[rgb])) + ')'
-              source, count = pattern.subn(replace, source)
-              if filename == 'SettingsActivity.kt':
-                  source = source.replace('private val backgroundColor = Color.rgb(94, 100, 114)', 'private val backgroundColor = Color.rgb(94, 100, 114)')
-              path.write_text(source, encoding='utf-8')
-              print(f'{filename}: applied slate palette to {count} color values')
+          root = Path('app/src/main')
+          pkg = root / 'java/com/azktek/browser'
+          slate = (94, 100, 114)
+          card = (112, 120, 136)
+          def rgb(m, value):
+              return 'Color.rgb(' + ', '.join(map(str, value)) + ')'
+          settings = pkg / 'SettingsActivity.kt'
+          s = settings.read_text(encoding='utf-8')
+          s = re.sub(r'(private val backgroundColor\s*=\s*)Color\.rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', lambda m: m.group(1) + 'Color.rgb(94, 100, 114)', s)
+          s = re.sub(r'(private val cardColor\s*=\s*)Color\.rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', lambda m: m.group(1) + 'Color.rgb(112, 120, 136)', s)
+          dark = {(17,18,20):slate, (29,30,33):card, (48,50,54):card, (35,35,39):slate, (42,42,46):slate, (73,73,78):slate}
+          pat = re.compile(r'Color\.rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)')
+          def settings_surface(m):
+              key = tuple(map(int, m.groups()))
+              return 'Color.rgb(' + ', '.join(map(str, dark[key])) + ')' if key in dark else m.group(0)
+          # Restrict recoloring to actual view/shape background setters, not text or wallpaper preview swatches.
+          lines = s.splitlines()
+          for i, line in enumerate(lines):
+              if any(token in line for token in ('setBackgroundColor(', 'background = rounded(', 'setColor(')):
+                  lines[i] = pat.sub(settings_surface, line)
+          settings.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          main = pkg / 'MainActivity.kt'
+          s = main.read_text(encoding='utf-8')
+          a = s.find('private fun showMenu()')
+          if a < 0: a = s.find('fun showMenu()')
+          if a >= 0:
+              b = s.find('\n    private fun ', a + 10)
+              if b < 0: b = len(s)
+              chunk = s[a:b]
+              menu_map = {(34,34,36):slate, (49,49,52):card, (70,70,73):(126,134,150)}
+              def menu_surface(m):
+                  key = tuple(map(int, m.groups()))
+                  return 'Color.rgb(' + ', '.join(map(str, menu_map[key])) + ')' if key in menu_map else m.group(0)
+              chunk = pat.sub(menu_surface, chunk)
+              s = s[:a] + chunk + s[b:]
+          # Theme framework PopupMenu and AlertDialog surfaces; do not recolor app home backgrounds.
+          main.write_text(s, encoding='utf-8')
+          manifest = root / 'AndroidManifest.xml'
+          xml = manifest.read_text(encoding='utf-8')
+          xml = xml.replace('android:theme="@android:style/Theme.Material.Light.NoActionBar"', 'android:theme="@style/AZKTEKTheme"')
+          manifest.write_text(xml, encoding='utf-8')
+          values = root / 'res/values'
+          values.mkdir(parents=True, exist_ok=True)
+          (values / 'styles.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AZKTEKTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:colorAccent">#5E6472</item>
+                  <item name="android:colorBackground">#5E6472</item>
+                  <item name="android:colorBackgroundFloating">#5E6472</item>
+                  <item name="android:popupBackground">@drawable/aztek_slate_popup</item>
+                  <item name="android:statusBarColor">#5E6472</item>
+                  <item name="android:navigationBarColor">#5E6472</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:windowLightNavigationBar">false</item>
+              </style>
+          </resources>
+          ''', encoding='utf-8')
+          drawable = root / 'res/drawable'
+          drawable.mkdir(parents=True, exist_ok=True)
+          (drawable / 'aztek_slate_popup.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#5E6472" />
+              <corners android:radius="12dp" />
+              <stroke android:width="1dp" android:color="#788092" />
+          </shape>
+          ''', encoding='utf-8')
+          print('Applied slate to Settings, app menu and Android popup surfaces. Home wallpaper and home root colors were not changed.')
           PY
       - name: Set up JDK 17
         uses: actions/setup-java@v4
