@@ -28,6 +28,8 @@ jobs:
           echo "Selected source bundle: AZTEK-Browser-carousel-recent-tabs-source.zip"
           echo "Selected Android project: AZKTEK-Browser-animated-toolbar.zip"
           find app/src -type f | sort | head -100
+      - name: Widen Recent Tabs horizontal carousel cards
+        run: python3 scripts/add_recent_tabs_carousel.py "$GITHUB_WORKSPACE"
       - name: Remove home top header
         run: python3 scripts/remove_home_top_header.py "$GITHUB_WORKSPACE"
       - name: Install golden Yandex microphone
