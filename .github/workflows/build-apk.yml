@@ -15,10 +15,15 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/azktek-latest-source
           unzip -q AZKTEK-Browser-matte-menu-rainbow-search-source.zip -d /tmp/azktek-latest-source
-          test -f /tmp/azktek-latest-source/AZKTEK-Browser-animated-toolbar.zip
-          cp -a /tmp/azktek-latest-source/scripts/. "$GITHUB_WORKSPACE/scripts/"
-          cp -a /tmp/azktek-latest-source/overrides/. "$GITHUB_WORKSPACE/overrides/" 2>/dev/null || true
-          cp /tmp/azktek-latest-source/AZKTEK-Browser-animated-toolbar.zip "$GITHUB_WORKSPACE/AZKTEK-Browser-animated-toolbar.zip"
+          SOURCE_ARCHIVE="$(find /tmp/azktek-latest-source -type f -name 'AZKTEK-Browser-animated-toolbar.zip' -print -quit)"
+          test -n "$SOURCE_ARCHIVE"
+          SOURCE_ROOT="$(dirname "$SOURCE_ARCHIVE")"
+          cp -a "$SOURCE_ROOT/scripts/." "$GITHUB_WORKSPACE/scripts/"
+          if [ -d "$SOURCE_ROOT/overrides" ]; then
+            mkdir -p "$GITHUB_WORKSPACE/overrides"
+            cp -a "$SOURCE_ROOT/overrides/." "$GITHUB_WORKSPACE/overrides/"
+          fi
+          cp "$SOURCE_ARCHIVE" "$GITHUB_WORKSPACE/AZKTEK-Browser-animated-toolbar.zip"
       - name: Extract updated Android project
         shell: bash
         run: |
