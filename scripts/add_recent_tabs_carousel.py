@@ -16,7 +16,12 @@ if start < 0 or end < 0:
 method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
     private fun showTabs() {
         captureTabScreenshot()
-        var selectedLayout = "Card"
+        val savedLayout = prefs.getString("recent_tabs_style", "stack") ?: "stack"
+        var selectedLayout = when (savedLayout.lowercase()) {
+            "grid" -> "Grid"
+            "carousel", "card", "list" -> "Carousel"
+            else -> "Stack"
+        }
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(
@@ -110,6 +115,7 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
         }
         fun renderTabs(layout: String) {
             selectedLayout = layout
+            prefs.edit().putString("recent_tabs_style", layout.lowercase()).apply()
             buttons.forEach { (name, button) ->
                 button.background = rounded(
                     if (name == layout) Color.rgb(126, 83, 29) else Color.TRANSPARENT, 10
@@ -161,7 +167,7 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
                     scroll.addView(pile)
                     content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
                 }
-                else -> {
+                "Carousel" -> {
                     val scroll = HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
                         overScrollMode = View.OVER_SCROLL_NEVER
@@ -193,7 +199,7 @@ method = r'''    // AZKTEK_RECENT_TABS_LAYOUTS
                 }
             }
         }
-        listOf("Grid", "Card", "Stack").forEach { name ->
+        listOf("Grid", "Carousel", "Stack").forEach { name ->
             val button = TextView(this).apply {
                 text = name
                 textSize = 13f
