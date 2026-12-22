@@ -28,6 +28,45 @@ jobs:
           echo "Selected source bundle: AZTEK-Browser-carousel-recent-tabs-source.zip"
           echo "Selected Android project: AZKTEK-Browser-animated-toolbar.zip"
           find app/src -type f | sort | head -100
+      - name: Fix bottom toolbar Canvas typing and click target; apply matte-white Settings palette
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          main = Path("app/src/main/java/com/azktek/browser/MainActivity.kt")
+          s = main.read_text()
+          old_click = "searchGlow.setOnClickListener { animateTap(this); showSearchOverlay() }"
+          new_click = "searchGlow.setOnClickListener { animateTap(searchGlow); showSearchOverlay() }"
+          if old_click not in s:
+              raise SystemExit("Expected searchGlow click handler was not found; refusing to patch a different source.")
+          s = s.replace(old_click, new_click, 1)
+          # Explicitly type the Canvas parameter on the custom navigation icon View.
+          pattern = r"override fun onDraw\(canvas\s*\)"
+          s, count = re.subn(pattern, "override fun onDraw(canvas: android.graphics.Canvas)", s, count=1)
+          if count != 1:
+              # A correctly typed method is acceptable; anything else is not.
+              if "override fun onDraw(canvas: android.graphics.Canvas)" not in s and "override fun onDraw(canvas: Canvas)" not in s:
+                  raise SystemExit("Could not locate the untyped custom onDraw method; refusing to guess.")
+          main.write_text(s)
+          settings = Path("app/src/main/java/com/azktek/browser/SettingsActivity.kt")
+          t = settings.read_text()
+          replacements = {
+              "private val backgroundColor = Color.rgb(9, 9, 10)": "private val backgroundColor = Color.rgb(246, 246, 244)",
+              "private val cardColor = Color.rgb(27, 27, 30)": "private val cardColor = Color.WHITE",
+              "private val textColor = Color.rgb(238, 238, 238)": "private val textColor = Color.rgb(34, 36, 40)",
+              "private val mutedColor = Color.rgb(190, 190, 190)": "private val mutedColor = Color.rgb(112, 116, 122)",
+              "setBackgroundColor(Color.rgb(72, 72, 72))": "setBackgroundColor(Color.rgb(226, 228, 231))",
+          }
+          for old, new in replacements.items():
+              if old in t:
+                  t = t.replace(old, new)
+          if "private val backgroundColor = Color.rgb(246, 246, 244)" not in t:
+              raise SystemExit("Could not verify Settings background palette patch.")
+          settings.write_text(t)
+          print("Patched search click target, Canvas signature, and matte-white Settings palette.")
+          PY
       - name: Widen Recent Tabs horizontal carousel cards
         run: |
           sed -i 's/screenWidth * 0.72f/screenWidth * 0.84f/' scripts/add_recent_tabs_carousel.py
